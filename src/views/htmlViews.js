@@ -718,12 +718,27 @@ class HtmlViews {
    * @param {Object} [query={}]
    * @returns {string} HTML markup
    */
-  static renderUserProfile(user, query = {}) {
+  static renderUserProfile(user, query = {}, qrOptions = {}) {
     const flashBanner = this.renderFlashBanner(query);
     const currentUser = getCurrentUser();
     const isOwnProfile = Boolean(currentUser && Number(currentUser.id) === Number(user.id));
     const isAdmin = Boolean(currentUser && String(currentUser.role || '').toLowerCase() === 'admin');
     const canManageProfile = isOwnProfile || isAdmin;
+    const { profileQrUrl = null, profileShareUrl = null } = qrOptions || {};
+    const displayName = user.full_name || user.name || 'Alumly Member';
+    const safeDisplayName = String(displayName)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const safeShareUrl = profileShareUrl
+      ? String(profileShareUrl).replace(/"/g, '&quot;')
+      : '';
+    const qrFileSlug = String(displayName)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || `member-${user.id}`;
     return `
       <!DOCTYPE html>
       <html lang="en">
@@ -802,6 +817,60 @@ class HtmlViews {
               </form>
             </div>` : ''}
           </div>
+
+          ${profileQrUrl ? `
+          <!-- Digital Networking Card (External QR Code Service) -->
+          <section class="glass-form-card" style="margin-top: 24px; display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 240px;">
+              <span class="badge register-eyebrow" style="margin-bottom: 10px;">● DIGITAL NETWORKING CARD</span>
+              <h2 style="margin: 0 0 8px 0; font-family: var(--font-serif); font-size: 1.5rem; font-weight: 600; color: #16191c; letter-spacing: -0.02em;">Share Profile Instantly</h2>
+              <p style="margin: 0 0 18px 0; color: #4a4a4c; font-size: 0.94rem; line-height: 1.55;">
+                Scan to view ${safeDisplayName}'s Alumly profile
+              </p>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <a
+                  href="${profileQrUrl}"
+                  download="alumly-${qrFileSlug}-qr.png"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 9999px; background: #16191c; color: #ffffff; font-size: 0.86rem; font-weight: 600; text-decoration: none; border: 1px solid #16191c;"
+                >Download QR</a>
+                ${safeShareUrl ? `
+                <button
+                  type="button"
+                  id="copyProfileLinkBtn"
+                  data-share-url="${safeShareUrl}"
+                  style="display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border-radius: 9999px; background: rgba(255, 255, 255, 0.72); color: #16191c; font-size: 0.86rem; font-weight: 600; border: 1px solid rgba(255, 255, 255, 0.9); cursor: pointer;"
+                >Copy Profile Link</button>` : ''}
+              </div>
+            </div>
+            <div style="background: #ffffff; border-radius: 16px; padding: 14px; border: 1px solid rgba(22, 25, 28, 0.08); flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
+              <img
+                src="${profileQrUrl}"
+                alt="QR Code to view ${safeDisplayName}'s Alumly profile"
+                width="184"
+                height="184"
+                loading="lazy"
+                style="display: block; border-radius: 8px;"
+              />
+            </div>
+          </section>
+          <script>
+            (function () {
+              var copyBtn = document.getElementById('copyProfileLinkBtn');
+              if (!copyBtn) return;
+              copyBtn.addEventListener('click', function () {
+                var url = copyBtn.getAttribute('data-share-url');
+                if (!url) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(url).then(function () {
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(function () { copyBtn.textContent = 'Copy Profile Link'; }, 2000);
+                  });
+                }
+              });
+            })();
+          </script>` : ''}
         </div>
       </body>
       </html>

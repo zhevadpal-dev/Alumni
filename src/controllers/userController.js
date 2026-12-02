@@ -12,6 +12,7 @@
 
 const UserModel = require('../models/userModel');
 const HtmlViews = require('../views/htmlViews');
+const qrService = require('../services/qrService');
 
 class UserController {
   /**
@@ -79,8 +80,12 @@ class UserController {
       }
 
       if (isHtml || !req.headers.accept || req.headers.accept.includes('*/*')) {
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
+        const { profileQrUrl, profileShareUrl } = qrService.getProfileQrCode(user, baseUrl);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        return res.status(200).send(HtmlViews.renderUserProfile(user, req.query));
+        return res.status(200).send(
+          HtmlViews.renderUserProfile(user, req.query, { profileQrUrl, profileShareUrl })
+        );
       }
 
       return res.status(200).json({

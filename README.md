@@ -509,12 +509,20 @@ The **Mailing Service** is Alumly's primary external integration for transaction
 - **Institutional Announcements & Digests:** Distributes high-priority university bulletins and career event announcements published from the Admin Panel (`/admin`).
 
 #### Provider-Agnostic Integration
-- **Supported Transports:** Designed to integrate seamlessly with standard **SMTP (Nodemailer)** or transactional email APIs such as **Resend**, **SendGrid**, or **Postmark**.
-- **Environment-Driven Configuration:** Provider credentials and sender identity (`MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_API_KEY`, `MAIL_FROM`) remain strictly isolated in `.env` and excluded from Git, allowing zero-code provider switching and safe console/sandbox logging during local Docker development.
+- **Supported Transports:** Integrated via **Mailtrap SMTP (`src/services/mailService.js`)** with Nodemailer and easily swappable to **Resend**, **SendGrid**, or **Postmark**.
+- **Environment-Driven Configuration:** Provider credentials and sender identity (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`) remain strictly isolated in `.env` and excluded from Git.
+
+### QR Code Service (QuickChart API — `Controller → Service → Provider`)
+
+**Alumly** integrates an external QR Code generation service (**QuickChart QR API**, zero API key required) to power the frosted-glass **Digital Networking Card** displayed on every user profile (`/users/:id`):
+
+- **Controller Layer (`src/controllers/userController.js`):** Resolves the request origin (`baseUrl`) dynamically in `GET /users/:id`, calls `qrService.getProfileQrCode(user, baseUrl)`, and passes `profileQrUrl` and `profileShareUrl` to the profile view.
+- **Service Layer (`src/services/qrService.js`):** Encapsulates Alumly's profile-sharing domain logic (`${baseUrl}/users/${user.id}`), delegates external URL generation to `qrProvider`, and wraps execution safely so external failures never break profile rendering.
+- **Provider Layer (`src/providers/qrProvider.js`):** Isolates the QuickChart QR API (`https://quickchart.io/qr`) with Ink Black (`#16191c`) modules, crisp white (`#ffffff`) background, `240px` size, and `margin=2`. Swapping to another QR provider (e.g., GoQR) requires editing only this single provider file.
 
 ### Extensibility for Future External Services
 
-Because outbound integrations sit behind thin, swappable adapters, **Alumly** can adopt additional external services using the exact same `Server ↔ External Service` pattern without coupling vendor SDKs into Express controllers:
+Because outbound integrations sit behind thin, swappable adapters, **Alumly** can adopt additional external services using the exact same `Controller → Service → Provider` pattern without coupling vendor SDKs into Express controllers:
 
 - **AI Services:** Resume review assistance, smart job-to-student recommendations, and alumni mentorship matching.
 - **Notification & Messaging Gateways:** Real-time webhook, Slack/Discord, or mobile push alerts for urgent announcements and interview invites.
@@ -525,20 +533,21 @@ Because outbound integrations sit behind thin, swappable adapters, **Alumly** ca
 ```mermaid
 flowchart LR
     subgraph Alumly["Alumly Server (Node.js / Express)"]
-        Controllers["Controllers & Domain Workflows\n(Auth, Jobs, Applications, Admin)"]
-        Adapter["Outbound Service Adapter Layer\n(Env-Configured Interfaces)"]
-        Controllers --> Adapter
+        Controllers["Controller Layer\n(Auth, Users, Admin)"]
+        Services["Service Layer\n(mailService.js, qrService.js)"]
+        Providers["Provider Layer\n(SMTP Transport, qrProvider.js)"]
+        Controllers --> Services --> Providers
     end
 
     subgraph OutServices["External Services (Out Services)"]
-        Mail["Mailing Provider (Primary)\nSMTP / Nodemailer / Resend / SendGrid\n• Welcome Emails\n• Application Status Alerts\n• Password Resets\n• Institutional Bulletins"]
-        AI["AI Services (Extensible)\n• Career & Mentor Matching\n• Resume Insights"]
-        Notify["Notifications & Billing (Extensible)\n• Push / Webhook Alerts\n• Event Ticketing"]
+        Mail["Mailing Provider (Active)\nMailtrap SMTP / Nodemailer\n• Welcome Emails\n• Password Reset Links\n• Admin Mail Test"]
+        QR["QR Code Provider (Active)\nQuickChart QR API\n• Digital Networking Card\n• Scannable Profile Links"]
+        Future["Future Services (Extensible)\nAI • Notifications • Billing"]
     end
 
-    Adapter <-->|"Transactional Mail API / SMTP"| Mail
-    Adapter -.->|"HTTPS REST API (Future)"| AI
-    Adapter -.->|"Webhooks / SDK (Future)"| Notify
+    Providers <-->|"SMTP / TLS"| Mail
+    Providers <-->|"HTTPS Image URL"| QR
+    Providers -.->|"HTTPS REST API (Future)"| Future
 ```
 
 ---
