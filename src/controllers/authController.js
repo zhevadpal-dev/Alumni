@@ -7,6 +7,7 @@
 
 const UserModel = require('../models/userModel');
 const AuthViews = require('../views/authViews');
+const mailService = require('../services/mailService');
 
 class AuthController {
   /**
@@ -56,6 +57,11 @@ class AuthController {
       if (typeof req.loginUser === 'function') {
         req.loginUser(newUser);
       }
+
+      // Trigger branded Welcome email asynchronously via Mailtrap SMTP (non-blocking)
+      mailService.sendWelcomeEmail(newUser).catch((mailErr) => {
+        console.error('[AuthController] Welcome email dispatch error:', mailErr.message);
+      });
 
       if (acceptsJsonOnly) {
         return res.status(201).json({

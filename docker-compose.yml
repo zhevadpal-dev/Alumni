@@ -22,6 +22,11 @@ services:
       - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-7d}
       - SWAGGER_ENABLED=${SWAGGER_ENABLED:-true}
       - SWAGGER_ROUTE=${SWAGGER_ROUTE:-/api/swagger}
+      - MAIL_HOST=${MAIL_HOST:-}
+      - MAIL_PORT=${MAIL_PORT:-2525}
+      - MAIL_USER=${MAIL_USER:-}
+      - MAIL_PASS=${MAIL_PASS:-}
+      - MAIL_FROM=${MAIL_FROM:-Alumly <no-reply@alumly.app>}
     volumes:
       - .:/usr/src/app
       - /usr/src/app/node_modules
