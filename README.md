@@ -43,7 +43,7 @@ Comprehensive specifications for the **Alumly** brand identity and iOS glassmorp
 | **Database** | [PostgreSQL 15](https://www.postgresql.org/) | ACID-compliant relational database management system |
 | **Containerization** | [Docker](https://www.docker.com/) & [Docker Compose](https://docs.docker.com/compose/) | Isolated, reproducible container execution environments |
 | **Version Control** | [Git](https://git-scm.com/) & [GitHub](https://github.com/) | Source code management, issue tracking, and workflow automation |
-| **Authentication** | JWT (JSON Web Tokens) & bcrypt | Cryptographic token sessions and salted password hashing |
+| **Authentication** | HMAC-SHA256 Signed HTTP-Only Cookies & `crypto.scrypt` | Tamper-proof session cookies, live DB role sync, and memory-hard salted password hashing |
 
 ---
 
@@ -451,6 +451,95 @@ const appWithDetails = await ApplicationModel.getByIdWithDetails(1);
 #### 5. ⚙️ Application & Server Configuration (`src/app.js` & `index.js`)
 - **`src/app.js`**: Configures middleware pipelines (CORS, JSON parser, urlencoded parser, multipart form parser) and mounts the master router. Decoupled from the port listener for seamless integration testing with supertest/jest.
 - **`index.js`**: Server bootstrap entry point that imports `app.js`, reads the `PORT` environment variable (`5001`), and binds the HTTP server.
+
+---
+
+## Architecture & Layers
+
+**Alumly** is structured as a cleanly layered Node.js / Express monolith where each layer has a single, well-defined responsibility. This separation keeps HTTP routing, security enforcement, business rules, rendering, and SQL persistence decoupled and easy to evolve.
+
+| Layer | Actual Project Locations | Primary Responsibilities |
+| :--- | :--- | :--- |
+| **1. Presentation / View Layer** | `src/views/` (`htmlViews.js`, `authViews.js`, `jobViews.js`, `applicationViews.js`, `announcementViews.js`, `adminViews.js`, `workspaceViews.js`, `styles.js`, `404.html`), `public/`, `src/docs/` | Server-rendered Alumly iOS glassmorphism HTML pages, unified 3-column CSS Grid header, static assets, and interactive Swagger / OpenAPI UI. |
+| **2. Routing & Middleware Layer** | `src/routes/` (`index.js`, `authRoutes.js`, `workspaceRoutes.js`, `adminRoutes.js`, `userRoutes.js`, `jobRoutes.js`, `applicationRoutes.js`, `announcementRoutes.js`, `api*Routes.js`) & `src/middlewares/` (`logger.js`, `session.js`, `authMiddleware.js`, `navMiddleware.js`, `asyncHandler.js`, `guardian404.js`, `guardian5xx.js`) | Maps URLs and HTTP verbs to handlers; handles request timing logs, signed cookie sessions (`AsyncLocalStorage`), RBAC & ownership guards, dynamic role navigation, and centralized 404/5xx error handling. |
+| **3. Controller / Application Layer** | `src/controllers/` (`authController.js`, `workspaceController.js`, `adminController.js`, `userController.js`, `jobController.js`, `applicationController.js`, `announcementController.js`, `api*Controller.js`, `healthController.js`, `coreController.js`) | Orchestrates request workflows, performs content negotiation (HTML web views vs. JSON REST responses), sanitizes inputs, manages redirects/flash messages, and delegates work to domain/data layers. |
+| **4. Service / Domain Layer** | `src/utils/password.js`, model domain validators in `src/models/`, and outbound service adapters | Enforces core domain invariants: `crypto.scrypt` password hashing & verification, 5-rule strong password policy, KVKK consent enforcement, role whitelisting, data isolation (`req.session.user.id`), and external service dispatch. |
+| **5. Data Access / Database Layer** | `src/config/db.js`, `src/models/` (`userModel.js`, `jobPostingModel.js`, `applicationModel.js`, `announcementModel.js`), `src/migrations/` (`001`–`005`), `src/seeds/`, `src/factories/` | Manages the PostgreSQL 15 connection pool, executes parameterized SQL queries & relational joins, runs versioned DDL migrations, and generates test/seed data. |
+
+### Request Flow Through Server Layers
+
+```mermaid
+flowchart TD
+    Client["Client (Web Browser / REST API / Swagger UI)"]
+    MW["Routing & Middleware Layer\n(logger → session → attachCurrentUser → navMiddleware → RBAC Guards)"]
+    Ctrl["Controller / Application Layer\n(Web MVC & REST API Controllers)"]
+    Domain["Service / Domain Layer\n(Validation, crypto.scrypt, KVKK Rules, Outbound Adapters)"]
+    View["Presentation / View Layer\n(Alumly Glassmorphism Views & JSON Payloads)"]
+    Data["Data Access Layer\n(src/models/ & src/config/db.js)"]
+    DB[("PostgreSQL 15\n(alumni_db)")]
+    Err["Error Guardians\n(guardian404.js / guardian5xx.js)"]
+
+    Client -->|"HTTP Request"| MW
+    MW -->|"Authorized Route"| Ctrl
+    MW -.->|"Unmatched / Error"| Err
+    Ctrl --> Domain
+    Domain --> Data
+    Data -->|"Parameterized SQL"| DB
+    DB -->|"Rows / Result"| Data
+    Data --> Ctrl
+    Ctrl -->|"Render HTML / Format JSON"| View
+    View -->|"HTTP Response"| Client
+    Ctrl -.->|"next(err)"| Err
+    Err -->|"404 Page / 500 JSON"| Client
+```
+
+---
+
+## External Services (Out Services)
+
+To keep **Alumly's** core application logic independent of third-party vendors, all communication with external infrastructure is designed around a decoupled **Service / Adapter Layer**. Controllers trigger domain-level intents (such as sending a welcome email or notifying an applicant), while the outbound adapter translates those intents into provider-specific API or protocol calls configured via `.env`.
+
+### Mailing Service (Primary Outbound Service)
+
+The **Mailing Service** is Alumly's primary external integration for transactional and community communications:
+
+- **Welcome & Onboarding Emails:** Dispatched when a new `Student` or `Alumni` completes registration (`/register`), confirming their account and guiding them to the Job Board (`/jobs`) and personal profile (`/profile`).
+- **Job Application Notifications:** Notifies applicants when their application is received or changes status (`Submitted` → `Under Review` → `Shortlisted` → `Interview Scheduled` → `Accepted`), and alerts alumni job posters when a new candidate applies to one of their listings (`/my-jobs`).
+- **Password Reset & Account Security:** Delivers time-limited password recovery links and security alerts for password or role updates.
+- **Institutional Announcements & Digests:** Distributes high-priority university bulletins and career event announcements published from the Admin Panel (`/admin`).
+
+#### Provider-Agnostic Integration
+- **Supported Transports:** Designed to integrate seamlessly with standard **SMTP (Nodemailer)** or transactional email APIs such as **Resend**, **SendGrid**, or **Postmark**.
+- **Environment-Driven Configuration:** Provider credentials and sender identity (`MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_API_KEY`, `MAIL_FROM`) remain strictly isolated in `.env` and excluded from Git, allowing zero-code provider switching and safe console/sandbox logging during local Docker development.
+
+### Extensibility for Future External Services
+
+Because outbound integrations sit behind thin, swappable adapters, **Alumly** can adopt additional external services using the exact same `Server ↔ External Service` pattern without coupling vendor SDKs into Express controllers:
+
+- **AI Services:** Resume review assistance, smart job-to-student recommendations, and alumni mentorship matching.
+- **Notification & Messaging Gateways:** Real-time webhook, Slack/Discord, or mobile push alerts for urgent announcements and interview invites.
+- **Event Ticketing & Billing:** Paid reunion/homecoming ticketing or institutional sponsorship workflows.
+
+### Alumly Server & External Services Architecture
+
+```mermaid
+flowchart LR
+    subgraph Alumly["Alumly Server (Node.js / Express)"]
+        Controllers["Controllers & Domain Workflows\n(Auth, Jobs, Applications, Admin)"]
+        Adapter["Outbound Service Adapter Layer\n(Env-Configured Interfaces)"]
+        Controllers --> Adapter
+    end
+
+    subgraph OutServices["External Services (Out Services)"]
+        Mail["Mailing Provider (Primary)\nSMTP / Nodemailer / Resend / SendGrid\n• Welcome Emails\n• Application Status Alerts\n• Password Resets\n• Institutional Bulletins"]
+        AI["AI Services (Extensible)\n• Career & Mentor Matching\n• Resume Insights"]
+        Notify["Notifications & Billing (Extensible)\n• Push / Webhook Alerts\n• Event Ticketing"]
+    end
+
+    Adapter <-->|"Transactional Mail API / SMTP"| Mail
+    Adapter -.->|"HTTPS REST API (Future)"| AI
+    Adapter -.->|"Webhooks / SDK (Future)"| Notify
+```
 
 ---
 
