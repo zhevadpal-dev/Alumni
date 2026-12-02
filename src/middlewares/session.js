@@ -147,11 +147,11 @@ async function sessionMiddleware(req, res, next) {
   const cookies = parseCookies(req.headers.cookie);
   let currentUser = verifySessionToken(cookies[COOKIE_NAME]);
 
-  // Sync live role & profile name from PostgreSQL so role promotions take effect immediately
+  // Sync live role, profile name & avatar preferences from PostgreSQL
   if (currentUser && currentUser.id) {
     try {
       const dbRes = await query(
-        'SELECT id, name, email, role FROM users WHERE id = $1 LIMIT 1',
+        'SELECT id, name, email, role, avatar_style, avatar_seed, avatar_bg FROM users WHERE id = $1 LIMIT 1',
         [currentUser.id]
       );
       if (dbRes.rows[0]) {
@@ -161,7 +161,10 @@ async function sessionMiddleware(req, res, next) {
           full_name: fresh.name,
           name: fresh.name,
           email: fresh.email,
-          role: fresh.role || 'alumni'
+          role: fresh.role || 'alumni',
+          avatar_style: fresh.avatar_style || 'lorelei',
+          avatar_seed: fresh.avatar_seed || null,
+          avatar_bg: fresh.avatar_bg || 'ffd5dc'
         };
       } else {
         currentUser = null;

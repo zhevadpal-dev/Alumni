@@ -30,6 +30,9 @@ class UserModel {
     phone, company,
     job_title AS "jobTitle",
     linkedin_url AS "linkedinUrl",
+    avatar_style,
+    avatar_seed,
+    avatar_bg,
     created_at AS "createdAt",
     updated_at AS "updatedAt"
   `;
@@ -378,6 +381,37 @@ class UserModel {
     `;
     const res = await query(sql, [newHash, user.id]);
     return res.rows[0];
+  }
+
+  /**
+   * Update a user's character avatar preferences (style, custom seed, pastel background).
+   *
+   * @param {number|string} id - User ID
+   * @param {Object} prefs
+   * @param {string} prefs.avatarStyle
+   * @param {string|null} prefs.avatarSeed
+   * @param {string} prefs.avatarBg
+   * @returns {Promise<Object|null>}
+   */
+  static async updateAvatar(id, { avatarStyle, avatarSeed, avatarBg }) {
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) return null;
+
+    const cleanSeed = avatarSeed && String(avatarSeed).trim()
+      ? String(avatarSeed).trim().slice(0, 120)
+      : null;
+
+    const sql = `
+      UPDATE users
+      SET avatar_style = $1,
+          avatar_seed = $2,
+          avatar_bg = $3,
+          updated_at = NOW()
+      WHERE id = $4
+      RETURNING ${this.SAFE_COLUMNS}
+    `;
+    const res = await query(sql, [avatarStyle, cleanSeed, avatarBg, numericId]);
+    return res.rows[0] || null;
   }
 
   // ==========================================

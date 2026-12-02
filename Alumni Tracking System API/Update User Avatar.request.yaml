@@ -1,0 +1,16 @@
+$kind: http-request
+description: Persists customized DiceBear v9 character avatar preferences (style, seed, pastel background) for the profile owner or an Admin.
+url: "{{baseUrl}}/users/1/avatar"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "avatar_style": "notionists",
+      "avatar_seed": "alumly-custom-look",
+      "avatar_bg": "d1d4f9"
+    }
+order: 3540

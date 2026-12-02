@@ -735,7 +735,31 @@ class HtmlViews {
     const isOwnProfile = Boolean(currentUser && Number(currentUser.id) === Number(user.id));
     const isAdmin = Boolean(currentUser && String(currentUser.role || '').toLowerCase() === 'admin');
     const canManageProfile = isOwnProfile || isAdmin;
-    const { profileQrUrl = null, profileShareUrl = null } = qrOptions || {};
+    const { profileQrUrl = null, profileShareUrl = null, avatarConfig = null } = qrOptions || {};
+    const currentStyle = (avatarConfig && avatarConfig.style) || user.avatar_style || 'lorelei';
+    const currentBg = (avatarConfig && avatarConfig.backgroundColor) || user.avatar_bg || 'ffd5dc';
+    const currentSeed = (avatarConfig && avatarConfig.seed) || user.avatar_seed || user.name || user.email || 'alumly-member';
+    const safeCurrentSeed = String(currentSeed)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const avatarStylesList = [
+      { id: 'lorelei', label: 'Lorelei' },
+      { id: 'notionists', label: 'Notionists' },
+      { id: 'avataaars', label: 'Avataaars' },
+      { id: 'adventurer', label: 'Adventurer' },
+      { id: 'micah', label: 'Micah' }
+    ];
+    const pastelSwatches = [
+      { hex: 'ffd5dc', label: 'Soft Pink' },
+      { hex: 'ffdfbf', label: 'Peach' },
+      { hex: 'd1d4f9', label: 'Lavender' },
+      { hex: 'c0aede', label: 'Lilac' },
+      { hex: 'b6e3f4', label: 'Sky Blue' },
+      { hex: 'ffffff', label: 'Crisp White' }
+    ];
     const displayName = user.full_name || user.name || 'Alumly Member';
     const safeDisplayName = String(displayName)
       .replace(/&/g, '&amp;')
@@ -838,6 +862,160 @@ class HtmlViews {
               </form>
             </div>` : ''}
           </div>
+
+          ${canManageProfile ? `
+          <!-- Interactive Character Avatar Customizer -->
+          <section class="glass-form-card" id="avatar-customizer" style="margin-top: 24px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+              <div>
+                <span class="badge register-eyebrow" style="margin-bottom: 8px;">● PERSONALIZE PROFILE</span>
+                <h2 style="margin: 0 0 4px 0; font-family: var(--font-serif); font-size: 1.5rem; font-weight: 600; color: #16191c; letter-spacing: -0.02em;">Customize Your Avatar</h2>
+                <p style="margin: 0; color: #4a4a4c; font-size: 0.9rem;">Pick an illustrated style, pastel backdrop, or randomize your character with live preview.</p>
+              </div>
+              <div style="flex-shrink: 0; padding: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(255, 255, 255, 0.9);">
+                <img
+                  id="avatarLivePreview"
+                  src="${user.avatarUrl || ''}"
+                  alt="Live avatar preview"
+                  width="96"
+                  height="96"
+                  style="width: 96px; height: 96px; border-radius: 50%; border: 2px solid #ffffff; object-fit: cover; display: block; background: #${currentBg};"
+                />
+              </div>
+            </div>
+
+            <form action="/users/${user.id}/avatar" method="POST" id="avatarCustomizerForm">
+              <input type="hidden" name="avatar_style" id="avatarStyleInput" value="${currentStyle}" />
+              <input type="hidden" name="avatar_bg" id="avatarBgInput" value="${currentBg}" />
+
+              <div class="form-group" style="margin-bottom: 18px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #16191c; font-size: 0.88rem;">Character Style</label>
+                <div id="avatarStylePills" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  ${avatarStylesList.map((st) => {
+                    const active = st.id === currentStyle;
+                    return `<button
+                      type="button"
+                      class="avatar-style-pill"
+                      data-style="${st.id}"
+                      aria-pressed="${active ? 'true' : 'false'}"
+                      style="padding: 8px 16px; border-radius: 9999px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease; ${
+                        active
+                          ? 'background: #16191c; color: #ffffff; border: 1px solid #16191c;'
+                          : 'background: rgba(255, 255, 255, 0.68); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9);'
+                      }"
+                    >${st.label}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 18px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #16191c; font-size: 0.88rem;">Pastel Background</label>
+                <div id="avatarBgSwatches" style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px;">
+                  ${pastelSwatches.map((sw) => {
+                    const active = sw.hex === currentBg;
+                    return `<button
+                      type="button"
+                      class="avatar-bg-swatch"
+                      data-bg="${sw.hex}"
+                      title="${sw.label}"
+                      aria-label="${sw.label} background"
+                      aria-pressed="${active ? 'true' : 'false'}"
+                      style="width: 34px; height: 34px; border-radius: 50%; background: #${sw.hex}; cursor: pointer; transition: transform 0.15s ease; border: 2px solid ${
+                        active ? '#16191c' : 'rgba(255, 255, 255, 0.95)'
+                      }; box-shadow: ${active ? '0 0 0 3px rgba(22, 25, 28, 0.18)' : '0 0 0 1px rgba(22, 25, 28, 0.12)'};"
+                    ></button>`;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 20px;">
+                <label for="avatarSeedInput" style="display: block; margin-bottom: 8px; font-weight: 600; color: #16191c; font-size: 0.88rem;">Character Seed</label>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <input
+                    type="text"
+                    id="avatarSeedInput"
+                    name="avatar_seed"
+                    class="form-control"
+                    style="flex: 1; min-width: 200px; border-radius: 16px;"
+                    value="${safeCurrentSeed}"
+                    placeholder="Type any word or click Randomize..."
+                    maxlength="120"
+                  />
+                  <button
+                    type="button"
+                    id="avatarRandomizeBtn"
+                    style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: 9999px; background: rgba(255, 255, 255, 0.78); color: #16191c; font-size: 0.86rem; font-weight: 600; border: 1px solid rgba(255, 255, 255, 0.95); cursor: pointer; white-space: nowrap;"
+                  >🎲 Randomize Look</button>
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: flex-end;">
+                <button
+                  type="submit"
+                  style="display: inline-flex; align-items: center; justify-content: center; padding: 11px 24px; border-radius: 9999px; background: #16191c; color: #ffffff; font-size: 0.9rem; font-weight: 600; border: 1px solid #16191c; cursor: pointer;"
+                >Save Avatar</button>
+              </div>
+            </form>
+          </section>
+          <script>
+            (function () {
+              var previewImg = document.getElementById('avatarLivePreview');
+              var styleInput = document.getElementById('avatarStyleInput');
+              var bgInput = document.getElementById('avatarBgInput');
+              var seedInput = document.getElementById('avatarSeedInput');
+              var styleButtons = document.querySelectorAll('.avatar-style-pill');
+              var swatchButtons = document.querySelectorAll('.avatar-bg-swatch');
+              var randomizeBtn = document.getElementById('avatarRandomizeBtn');
+              if (!previewImg || !styleInput || !bgInput || !seedInput) return;
+
+              function updateLivePreview() {
+                var style = styleInput.value || 'lorelei';
+                var bg = bgInput.value || 'ffd5dc';
+                var seed = (seedInput.value || '').trim() || 'alumly-member';
+                previewImg.src = 'https://api.dicebear.com/9.x/' + encodeURIComponent(style) + '/svg?seed=' + encodeURIComponent(seed) + '&backgroundColor=' + encodeURIComponent(bg);
+                previewImg.style.backgroundColor = '#' + bg;
+              }
+
+              styleButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  var selected = btn.getAttribute('data-style');
+                  styleInput.value = selected;
+                  styleButtons.forEach(function (b) {
+                    var isActive = b === btn;
+                    b.setAttribute('aria-pressed', String(isActive));
+                    b.style.background = isActive ? '#16191c' : 'rgba(255, 255, 255, 0.68)';
+                    b.style.color = isActive ? '#ffffff' : '#16191c';
+                    b.style.borderColor = isActive ? '#16191c' : 'rgba(255, 255, 255, 0.9)';
+                  });
+                  updateLivePreview();
+                });
+              });
+
+              swatchButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  var selectedBg = btn.getAttribute('data-bg');
+                  bgInput.value = selectedBg;
+                  swatchButtons.forEach(function (b) {
+                    var isActive = b === btn;
+                    b.setAttribute('aria-pressed', String(isActive));
+                    b.style.borderColor = isActive ? '#16191c' : 'rgba(255, 255, 255, 0.95)';
+                    b.style.boxShadow = isActive ? '0 0 0 3px rgba(22, 25, 28, 0.18)' : '0 0 0 1px rgba(22, 25, 28, 0.12)';
+                  });
+                  updateLivePreview();
+                });
+              });
+
+              seedInput.addEventListener('input', updateLivePreview);
+
+              if (randomizeBtn) {
+                randomizeBtn.addEventListener('click', function () {
+                  var randomSeed = 'alumly-' + Math.random().toString(36).slice(2, 10);
+                  seedInput.value = randomSeed;
+                  updateLivePreview();
+                });
+              }
+            })();
+          </script>` : ''}
 
           ${profileQrUrl ? `
           <!-- Digital Networking Card (External QR Code Service) -->

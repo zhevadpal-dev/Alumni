@@ -84,14 +84,19 @@ class UserController {
         });
       }
 
-      user.avatarUrl = avatarService.getUserAvatar(user, { size: 160 });
+      const avatarConfig = avatarService.getUserAvatarConfig(user);
+      user.avatarUrl = avatarService.getUserAvatar(user);
 
       if (isHtml || !req.headers.accept || req.headers.accept.includes('*/*')) {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
         const { profileQrUrl, profileShareUrl } = qrService.getProfileQrCode(user, baseUrl);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         return res.status(200).send(
-          HtmlViews.renderUserProfile(user, req.query, { profileQrUrl, profileShareUrl })
+          HtmlViews.renderUserProfile(user, req.query, {
+            profileQrUrl,
+            profileShareUrl,
+            avatarConfig
+          })
         );
       }
 
@@ -427,6 +432,74 @@ class UserController {
         message: err.message || 'Internal server error.'
       });
     }
+  }
+
+  /**
+   * POST /users/:id/avatar
+   * Persist customized DiceBear v9 character avatar preferences (style, seed, pastel background).
+   * Protected by requireAuth + requireOwnerOrAdmin.
+   */
+  static async updateAvatar(req, res) {
+    const userId = parseInt(req.params.id, 10);
+    const acceptsJsonOnly =
+      req.xhr ||
+      (req.headers.accept &&
+        req.headers.accept.includes('application/json') &&
+        !req.headers.accept.includes('text/html'));
+
+    if (isNaN(userId)) {
+      if (acceptsJsonOnly) {
+        return res.status(400).json({ status: 'error', message: 'Invalid user ID.' });
+      }
+      return res.redirect('/users?msg=Invalid%20user%20ID.&type=error');
+    }
+
+    const avatarStyle = avatarService.normalizeStyle(
+      req.body?.avatar_style || req.body?.avatarStyle
+    );
+    const avatarBg = avatarService.normalizeBackgroundColor(
+      req.body?.avatar_bg || req.body?.avatarBg
+    );
+    const avatarSeed =
+      req.body?.avatar_seed !== undefined
+        ? req.body.avatar_seed
+        : req.body?.avatarSeed !== undefined
+        ? req.body.avatarSeed
+        : '';
+
+    const updated = await UserModel.updateAvatar(userId, {
+      avatarStyle,
+      avatarSeed,
+      avatarBg
+    });
+
+    if (!updated) {
+      if (acceptsJsonOnly) {
+        return res.status(404).json({ status: 'error', message: 'User not found.' });
+      }
+      return res.redirect('/users?msg=User%20not%20found.&type=error');
+    }
+
+    updated.avatarUrl = avatarService.getUserAvatar(updated);
+
+    // Sync active session immediately when customizing own avatar
+    if (req.session && req.session.user && Number(req.session.user.id) === userId) {
+      req.session.user.avatar_style = updated.avatar_style;
+      req.session.user.avatar_seed = updated.avatar_seed;
+      req.session.user.avatar_bg = updated.avatar_bg;
+      req.session.user.avatarUrl = updated.avatarUrl;
+    }
+
+    if (acceptsJsonOnly) {
+      return res.status(200).json({
+        status: 'success',
+        message: 'Avatar updated successfully.',
+        data: updated
+      });
+    }
+
+    const msg = encodeURIComponent('Your character avatar has been saved!');
+    return res.redirect(`/users/${userId}?msg=${msg}&type=success`);
   }
 }
 

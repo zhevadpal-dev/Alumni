@@ -40,6 +40,7 @@ router.post('/users/:id/update', requireAuth, requireOwnerOrAdmin, asyncHandler(
 
 // 6. UPDATE (Partial Modification Action — profile owner or Admin only)
 router.patch('/users/:id', requireAuth, requireOwnerOrAdmin, asyncHandler(UserController.updateUserPatch));
+router.post('/users/:id/avatar', requireAuth, requireOwnerOrAdmin, asyncHandler(UserController.updateAvatar));
 
 // 7. DELETE (Delete Action — profile owner or Admin only)
 router.delete('/users/:id', requireAuth, requireOwnerOrAdmin, asyncHandler(UserController.deleteUser));

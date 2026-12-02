@@ -522,11 +522,11 @@ The **Mailing Service** is Alumly's primary external integration for transaction
 
 ### Dynamic Avatar Service (DiceBear API — `Controller → Service → Provider`)
 
-**Alumly** integrates the external **DiceBear Avatar API v9** (`glass` style, zero API key required) so every Student, Alumni, Faculty, Teacher, and Admin automatically receives a deterministic, modern SVG avatar matching our iOS glassmorphism design language:
+**Alumly** integrates the external **DiceBear Avatar API v9** (illustrated character styles: `lorelei`, `notionists`, `avataaars`, `adventurer`, `micah`, zero API key required) with an interactive **Customize Your Avatar** studio on each member's profile:
 
-- **Controller & Middleware Layer (`src/middlewares/authMiddleware.js`, `src/controllers/userController.js`):** Attaches `avatarUrl` via `avatarService.getUserAvatar(...)` onto `res.locals.currentUser` (for the top-right header pill), the Alumni Directory list (`GET /users`), and individual profile pages (`GET /users/:id`).
-- **Service Layer (`src/services/avatarService.js`):** Derives a deterministic seed from each member's email/name and delegates URL generation to `avatarProvider` with safe error handling so views never break.
-- **Provider Layer (`src/providers/avatarProvider.js`):** Encapsulates DiceBear v9 (`https://api.dicebear.com/9.x/glass/svg`) URL formatting (`seed`, `size`, `radius=50`). Swapping to another avatar provider (e.g., UI Avatars or Gravatar) only requires editing this single provider file.
+- **Controller & Middleware Layer (`src/middlewares/authMiddleware.js`, `src/controllers/userController.js`):** Attaches `avatarUrl` via `avatarService.getUserAvatar(...)` onto `res.locals.currentUser` (for the top-right header pill), the Alumni Directory (`GET /users`), and profiles (`GET /users/:id`), and persists live user customizations via `POST /users/:id/avatar` (`requireAuth`, `requireOwnerOrAdmin`).
+- **Service Layer (`src/services/avatarService.js`):** Resolves each member's persisted `avatar_style`, `avatar_seed` (falling back to name/email), and pastel `avatar_bg`, delegating URL generation to `avatarProvider` with safe error handling.
+- **Provider Layer (`src/providers/avatarProvider.js`):** Encapsulates DiceBear v9 (`https://api.dicebear.com/9.x/<style>/svg`) style whitelisting and pastel background sanitization. Swapping to another avatar provider requires editing only this single provider file.
 
 ### Extensibility for Future External Services
 

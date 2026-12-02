@@ -536,6 +536,44 @@ const swaggerSpec = {
         }
       }
     },
+    '/users/{id}/avatar': {
+      post: {
+        tags: ['Web Users (UserController)'],
+        summary: 'Update user illustrated character avatar preferences',
+        description: 'Protected by requireAuth + requireOwnerOrAdmin. Persists DiceBear v9 style (lorelei, notionists, avataaars, adventurer, micah), custom seed, and pastel background color.',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/x-www-form-urlencoded': {
+              schema: {
+                type: 'object',
+                properties: {
+                  avatar_style: { type: 'string', enum: ['lorelei', 'notionists', 'avataaars', 'adventurer', 'micah'], example: 'notionists' },
+                  avatar_seed: { type: 'string', example: 'alumly-custom-look' },
+                  avatar_bg: { type: 'string', example: 'd1d4f9' }
+                }
+              }
+            },
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  avatar_style: { type: 'string', enum: ['lorelei', 'notionists', 'avataaars', 'adventurer', 'micah'], example: 'notionists' },
+                  avatar_seed: { type: 'string', example: 'alumly-custom-look' },
+                  avatar_bg: { type: 'string', example: 'd1d4f9' }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '302': { description: 'Avatar saved — redirects back to /users/{id} with success banner' },
+          '200': { description: 'Avatar saved (JSON API clients)' },
+          '403': { description: 'Forbidden — only profile owner or Admin may update avatar' }
+        }
+      }
+    },
     '/my-applications': {
       get: {
         tags: ['Personal Workspace (WorkspaceController)'],

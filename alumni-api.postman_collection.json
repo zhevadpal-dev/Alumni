@@ -2164,6 +2164,39 @@
         "description": "Generates a 1-hour secure password reset token, dispatches reset link via Mailtrap SMTP, and returns a generic confirmation message."
       },
       "response": []
+    },
+    {
+      "name": "Update User Character Avatar (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"avatar_style\": \"notionists\",\n  \"avatar_seed\": \"alumly-custom-look\",\n  \"avatar_bg\": \"d1d4f9\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users/1/avatar",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "1",
+            "avatar"
+          ]
+        },
+        "description": "Persists customized DiceBear v9 character avatar preferences (style, seed, pastel background) for the profile owner or an Admin."
+      },
+      "response": []
     }
   ]
 }
