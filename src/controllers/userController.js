@@ -13,6 +13,7 @@
 const UserModel = require('../models/userModel');
 const HtmlViews = require('../views/htmlViews');
 const qrService = require('../services/qrService');
+const avatarService = require('../services/avatarService');
 
 class UserController {
   /**
@@ -21,7 +22,11 @@ class UserController {
    */
   static async getAllUsers(req, res) {
     try {
-      const users = await UserModel.findAll(req.query);
+      const rawUsers = await UserModel.findAll(req.query);
+      const users = rawUsers.map((u) => ({
+        ...u,
+        avatarUrl: avatarService.getUserAvatar(u, { size: 96 })
+      }));
       const isHtml = req.headers.accept && req.headers.accept.includes('text/html');
 
       if (isHtml || !req.headers.accept || req.headers.accept.includes('*/*')) {
@@ -78,6 +83,8 @@ class UserController {
           message: `User with ID ${userId} not found.`
         });
       }
+
+      user.avatarUrl = avatarService.getUserAvatar(user, { size: 160 });
 
       if (isHtml || !req.headers.accept || req.headers.accept.includes('*/*')) {
         const baseUrl = `${req.protocol}://${req.get('host')}`;

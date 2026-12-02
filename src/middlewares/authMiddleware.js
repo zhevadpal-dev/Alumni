@@ -10,6 +10,7 @@
  */
 
 const AuthViews = require('../views/authViews');
+const avatarService = require('../services/avatarService');
 
 /**
  * Determine whether a request expects a JSON error response instead of HTML.
@@ -30,6 +31,9 @@ function isApiOrJsonRequest(req) {
  */
 function attachCurrentUser(req, res, next) {
   const user = req.session && req.session.user ? req.session.user : null;
+  if (user && !user.avatarUrl) {
+    user.avatarUrl = avatarService.getUserAvatar(user, { size: 64 });
+  }
   res.locals.currentUser = user;
   next();
 }

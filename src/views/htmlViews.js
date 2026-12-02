@@ -592,15 +592,26 @@ class HtmlViews {
     const flashBanner = this.renderFlashBanner(query);
     const userCards = users.map(u => `
       <div class="user-glass-card">
-        <div style="flex: 1; min-width: 250px;">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
-            <h3 class="user-title">${u.name}</h3>
-            <span class="badge ${u.role || 'alumni'}" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9); font-size: 0.75rem;">${u.role || 'alumni'}</span>
-            <span style="font-family: var(--font-mono); font-size: 0.75rem; color: #6d6c6b;">#${u.id}</span>
+        <div style="display: flex; align-items: flex-start; gap: 16px; flex: 1; min-width: 250px;">
+          ${u.avatarUrl ? `
+          <img
+            src="${u.avatarUrl}"
+            alt="${u.name} avatar"
+            width="48"
+            height="48"
+            loading="lazy"
+            style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.92); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.42); object-fit: cover; flex-shrink: 0; background: rgba(255, 255, 255, 0.7);"
+          />` : ''}
+          <div style="flex: 1; min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
+              <h3 class="user-title">${u.name}</h3>
+              <span class="badge ${u.role || 'alumni'}" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9); font-size: 0.75rem;">${u.role || 'alumni'}</span>
+              <span style="font-family: var(--font-mono); font-size: 0.75rem; color: #6d6c6b;">#${u.id}</span>
+            </div>
+            <p class="user-meta"><strong>Email:</strong> ${u.email}</p>
+            ${u.department ? `<p class="user-subtext"><strong>Department:</strong> ${u.department} ${u.graduationYear ? `(Class of ${u.graduationYear})` : ''}</p>` : ''}
+            ${u.company ? `<p class="user-subtext"><strong>Company:</strong> ${u.company} ${u.jobTitle ? `&bull; ${u.jobTitle}` : ''}</p>` : ''}
           </div>
-          <p class="user-meta"><strong>Email:</strong> ${u.email}</p>
-          ${u.department ? `<p class="user-subtext"><strong>Department:</strong> ${u.department} ${u.graduationYear ? `(Class of ${u.graduationYear})` : ''}</p>` : ''}
-          ${u.company ? `<p class="user-subtext"><strong>Company:</strong> ${u.company} ${u.jobTitle ? `&bull; ${u.jobTitle}` : ''}</p>` : ''}
         </div>
         <div class="action-group" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <a href="/users/${u.id}" class="btn-glass-pill btn-view">🔍 View</a>
@@ -762,10 +773,20 @@ class HtmlViews {
               </div>` : ''}
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
-              <div>
-                <h1 style="margin: 0; font-family: var(--font-serif); font-size: 2rem; color: #16191c;">${user.name}</h1>
-                <p style="margin: 4px 0 0 0; color: #4a4a4c; font-size: 0.9rem;">Member ID: <span style="font-family: var(--font-mono); color: #16191c; font-weight: 600;">#${user.id}</span></p>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 16px;">
+              <div style="display: flex; align-items: center; gap: 16px;">
+                ${user.avatarUrl ? `
+                <img
+                  src="${user.avatarUrl}"
+                  alt="${safeDisplayName} avatar"
+                  width="68"
+                  height="68"
+                  style="width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.95); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45); object-fit: cover; flex-shrink: 0; background: rgba(255, 255, 255, 0.75);"
+                />` : ''}
+                <div>
+                  <h1 style="margin: 0; font-family: var(--font-serif); font-size: 2rem; color: #16191c;">${user.name}</h1>
+                  <p style="margin: 4px 0 0 0; color: #4a4a4c; font-size: 0.9rem;">Member ID: <span style="font-family: var(--font-mono); color: #16191c; font-weight: 600;">#${user.id}</span></p>
+                </div>
               </div>
               <span class="badge ${user.role || 'alumni'}" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9);">${user.role || 'alumni'}</span>
             </div>

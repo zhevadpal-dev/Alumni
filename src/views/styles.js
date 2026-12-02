@@ -148,11 +148,15 @@ function renderUserSessionControls(extraHtml = '', options = {}) {
     ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
     : 'Member';
 
+  const avatarHtml = user.avatarUrl
+    ? `<img src="${escapeAttr(user.avatarUrl)}" alt="" width="24" height="24" style="width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.92); object-fit: cover; flex-shrink: 0; background: #ffffff;" aria-hidden="true" />`
+    : `<span class="user-avatar-circle" aria-hidden="true">${escapeAttr(initials)}</span>`;
+
   return `
     ${extraHtml || ''}
     <div class="user-session-group">
       <a href="/users/${encodeURIComponent(user.id)}" class="user-session-pill" title="View your profile (${escapeAttr(fullName)} • ${escapeAttr(roleLabel)})">
-        <span class="user-avatar-circle" aria-hidden="true">${escapeAttr(initials)}</span>
+        ${avatarHtml}
         <span class="user-session-name">${escapeAttr(firstName)}</span>
         <span class="user-session-dot" aria-hidden="true">&bull;</span>
         <span class="user-session-role">${escapeAttr(roleLabel)}</span>

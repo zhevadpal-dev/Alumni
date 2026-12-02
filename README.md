@@ -520,6 +520,14 @@ The **Mailing Service** is Alumly's primary external integration for transaction
 - **Service Layer (`src/services/qrService.js`):** Encapsulates Alumly's profile-sharing domain logic (`${baseUrl}/users/${user.id}`), delegates external URL generation to `qrProvider`, and wraps execution safely so external failures never break profile rendering.
 - **Provider Layer (`src/providers/qrProvider.js`):** Isolates the QuickChart QR API (`https://quickchart.io/qr`) with Ink Black (`#16191c`) modules, crisp white (`#ffffff`) background, `240px` size, and `margin=2`. Swapping to another QR provider (e.g., GoQR) requires editing only this single provider file.
 
+### Dynamic Avatar Service (DiceBear API — `Controller → Service → Provider`)
+
+**Alumly** integrates the external **DiceBear Avatar API v9** (`glass` style, zero API key required) so every Student, Alumni, Faculty, Teacher, and Admin automatically receives a deterministic, modern SVG avatar matching our iOS glassmorphism design language:
+
+- **Controller & Middleware Layer (`src/middlewares/authMiddleware.js`, `src/controllers/userController.js`):** Attaches `avatarUrl` via `avatarService.getUserAvatar(...)` onto `res.locals.currentUser` (for the top-right header pill), the Alumni Directory list (`GET /users`), and individual profile pages (`GET /users/:id`).
+- **Service Layer (`src/services/avatarService.js`):** Derives a deterministic seed from each member's email/name and delegates URL generation to `avatarProvider` with safe error handling so views never break.
+- **Provider Layer (`src/providers/avatarProvider.js`):** Encapsulates DiceBear v9 (`https://api.dicebear.com/9.x/glass/svg`) URL formatting (`seed`, `size`, `radius=50`). Swapping to another avatar provider (e.g., UI Avatars or Gravatar) only requires editing this single provider file.
+
 ### Extensibility for Future External Services
 
 Because outbound integrations sit behind thin, swappable adapters, **Alumly** can adopt additional external services using the exact same `Controller → Service → Provider` pattern without coupling vendor SDKs into Express controllers:
@@ -533,20 +541,22 @@ Because outbound integrations sit behind thin, swappable adapters, **Alumly** ca
 ```mermaid
 flowchart LR
     subgraph Alumly["Alumly Server (Node.js / Express)"]
-        Controllers["Controller Layer\n(Auth, Users, Admin)"]
-        Services["Service Layer\n(mailService.js, qrService.js)"]
-        Providers["Provider Layer\n(SMTP Transport, qrProvider.js)"]
+        Controllers["Controller & Middleware Layer\n(Auth, Users, Admin, attachCurrentUser)"]
+        Services["Service Layer\n(mailService.js, qrService.js, avatarService.js)"]
+        Providers["Provider Layer\n(SMTP Transport, qrProvider.js, avatarProvider.js)"]
         Controllers --> Services --> Providers
     end
 
     subgraph OutServices["External Services (Out Services)"]
         Mail["Mailing Provider (Active)\nMailtrap SMTP / Nodemailer\n• Welcome Emails\n• Password Reset Links\n• Admin Mail Test"]
         QR["QR Code Provider (Active)\nQuickChart QR API\n• Digital Networking Card\n• Scannable Profile Links"]
+        Avatar["Avatar Provider (Active)\nDiceBear API v9 (glass)\n• Profile & Directory Avatars\n• Header Session Pill"]
         Future["Future Services (Extensible)\nAI • Notifications • Billing"]
     end
 
     Providers <-->|"SMTP / TLS"| Mail
     Providers <-->|"HTTPS Image URL"| QR
+    Providers <-->|"HTTPS SVG URL"| Avatar
     Providers -.->|"HTTPS REST API (Future)"| Future
 ```
 
