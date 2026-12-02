@@ -2110,6 +2110,60 @@
         "description": "Admin-only endpoint that sends a Mailtrap SMTP test email via mailService.sendMail and redirects to /admin?tab=mail-test with a glass status banner."
       },
       "response": []
+    },
+    {
+      "name": "Web Forgot Password Page (GET)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/forgot-password",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "forgot-password"
+          ]
+        },
+        "description": "Renders the Alumly frosted-glass Forgot Password page (guests only)."
+      },
+      "response": []
+    },
+    {
+      "name": "Forgot Password Request (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"deniz.arslan@university.edu\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/forgot-password",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "forgot-password"
+          ]
+        },
+        "description": "Generates a 1-hour secure password reset token, dispatches reset link via Mailtrap SMTP, and returns a generic confirmation message."
+      },
+      "response": []
     }
   ]
 }

@@ -691,11 +691,20 @@ class AuthViews {
    * @returns {string} HTML markup
    */
   static renderLoginPage(options = {}) {
-    const { error = null, notice = null, values = {}, nextUrl = '' } = options;
+    const { error = null, notice = null, noticeType = 'info', values = {}, nextUrl = '' } = options;
 
     const noticeAlertHtml =
       notice && !error
-        ? `
+        ? noticeType === 'success'
+          ? `
+        <div class="glass-alert-success" role="status" aria-live="polite">
+          <div class="glass-alert-success-icon" aria-hidden="true">✓</div>
+          <div class="glass-alert-body">
+            <p>${escapeHtml(notice)}</p>
+          </div>
+        </div>
+      `
+          : `
         <div class="glass-alert-info" role="status" aria-live="polite">
           <div class="glass-alert-info-icon" aria-hidden="true">i</div>
           <div class="glass-alert-body">
@@ -754,7 +763,10 @@ class AuthViews {
         </div>
 
         <div class="form-group" style="margin-top: 16px;">
-          <label for="loginPassword">Password *</label>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px;">
+            <label for="loginPassword" style="margin-bottom: 0;">Password *</label>
+            <a href="/forgot-password" style="font-size: 0.84rem; font-weight: 500; color: #64686e; text-decoration: none;">Forgot password?</a>
+          </div>
           <div class="password-input-wrapper">
             <input
               type="password"
@@ -857,6 +869,276 @@ class AuthViews {
       </div>
     </div>
   </main>
+</body>
+</html>`;
+  }
+
+  /**
+   * Render Forgot Password page (GET /forgot-password)
+   */
+  static renderForgotPasswordPage(options = {}) {
+    const { error = null, success = null, values = {} } = options;
+
+    const successAlertHtml = success
+      ? `
+        <div class="glass-alert-success" role="status" aria-live="polite">
+          <div class="glass-alert-success-icon" aria-hidden="true">✓</div>
+          <div class="glass-alert-body">
+            <p>${escapeHtml(success)}</p>
+          </div>
+        </div>
+      `
+      : '';
+
+    const errorAlertHtml = error
+      ? `
+        <div class="glass-alert-error" role="alert" aria-live="polite">
+          <div class="glass-alert-icon" aria-hidden="true">!</div>
+          <div class="glass-alert-body">
+            <p>${escapeHtml(error)}</p>
+          </div>
+        </div>
+      `
+      : '';
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  ${getHeadTags('Forgot Password | Alumly')}
+</head>
+<body>
+  ${renderSharedHeader({ hideSignIn: true })}
+
+  <main class="container login-stage">
+    <div class="register-glass-card login-glass-card">
+      <div class="register-header">
+        <span class="badge register-eyebrow">● ACCOUNT RECOVERY</span>
+        <h1 class="register-title">Forgot your password?</h1>
+        <p class="register-subtitle">Enter your account email and we'll send you a secure link to reset your password.</p>
+      </div>
+
+      ${successAlertHtml}
+      ${errorAlertHtml}
+
+      <form action="/forgot-password" method="POST" id="forgotPasswordForm">
+        <div class="form-group">
+          <label for="forgotEmail">Email Address *</label>
+          <input
+            type="email"
+            id="forgotEmail"
+            name="email"
+            class="form-control"
+            style="border-radius: 16px;"
+            placeholder="e.g. name@example.com"
+            value="${escapeHtml(values.email || '')}"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="register-actions">
+          <button type="submit" class="btn btn-primary register-submit-btn">Send Reset Link</button>
+          <p class="register-footer-link">
+            Remember your password? <a href="/login">Back to Sign In</a>
+          </p>
+        </div>
+      </form>
+    </div>
+  </main>
+</body>
+</html>`;
+  }
+
+  /**
+   * Render Reset Password page (GET /reset-password/:token)
+   */
+  static renderResetPasswordPage(options = {}) {
+    const { token = '', tokenInvalid = false, error = null, errors = [] } = options;
+
+    if (tokenInvalid) {
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  ${getHeadTags('Reset Link Expired | Alumly')}
+</head>
+<body>
+  ${renderSharedHeader({ hideSignIn: true })}
+
+  <main class="container login-stage">
+    <div class="register-glass-card login-glass-card" style="text-align: center;">
+      <div class="register-header">
+        <span class="badge register-eyebrow">● LINK EXPIRED</span>
+        <h1 class="register-title">Reset link unavailable</h1>
+        <p class="register-subtitle">${escapeHtml(error || 'This password reset link is invalid or has expired.')}</p>
+      </div>
+      <div class="register-actions">
+        <a href="/forgot-password" class="btn btn-primary register-submit-btn" style="text-decoration: none; display: inline-flex; justify-content: center;">Request a New Reset Link</a>
+        <p class="register-footer-link">
+          <a href="/login">Back to Sign In</a>
+        </p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>`;
+    }
+
+    const errorListHtml =
+      errors && errors.length > 1
+        ? `<ul style="margin: 6px 0 0 18px; padding: 0;">${errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>`
+        : `<p>${escapeHtml(error || '')}</p>`;
+
+    const errorAlertHtml = error
+      ? `
+        <div class="glass-alert-error" role="alert" aria-live="polite">
+          <div class="glass-alert-icon" aria-hidden="true">!</div>
+          <div class="glass-alert-body">
+            <strong>Unable to update password</strong>
+            ${errorListHtml}
+          </div>
+        </div>
+      `
+      : '';
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  ${getHeadTags('Reset Password | Alumly')}
+</head>
+<body>
+  ${renderSharedHeader({ hideSignIn: true })}
+
+  <main class="container login-stage">
+    <div class="register-glass-card login-glass-card">
+      <div class="register-header">
+        <span class="badge register-eyebrow">● SET NEW PASSWORD</span>
+        <h1 class="register-title">Choose a new password</h1>
+        <p class="register-subtitle">Create a strong password to protect your Alumly account.</p>
+      </div>
+
+      ${errorAlertHtml}
+
+      <form action="/reset-password/${escapeHtml(token)}" method="POST" id="resetPasswordForm">
+        <div class="form-group">
+          <label for="resetPassword">New Password *</label>
+          <div class="password-input-wrapper">
+            <input
+              type="password"
+              id="resetPassword"
+              name="password"
+              class="form-control password-input"
+              style="border-radius: 16px;"
+              placeholder="Create a strong password"
+              autocomplete="new-password"
+              required
+            />
+            <button
+              type="button"
+              class="password-toggle-btn"
+              data-target="resetPassword"
+              aria-label="Toggle password visibility"
+              aria-pressed="false"
+            >
+              <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                <line x1="2" y1="2" x2="22" y2="22"/>
+              </svg>
+            </button>
+          </div>
+          <ul class="password-checklist" id="resetPasswordChecklist" aria-live="polite" style="margin-top: 10px;">
+            <li data-rule="length"><span class="check-dot"></span>At least 8 characters</li>
+            <li data-rule="upper"><span class="check-dot"></span>One uppercase letter (A-Z)</li>
+            <li data-rule="lower"><span class="check-dot"></span>One lowercase letter (a-z)</li>
+            <li data-rule="number"><span class="check-dot"></span>One number (0-9)</li>
+            <li data-rule="special"><span class="check-dot"></span>One special character (!@#$%...)</li>
+          </ul>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label for="resetConfirmPassword">Confirm New Password *</label>
+          <div class="password-input-wrapper">
+            <input
+              type="password"
+              id="resetConfirmPassword"
+              name="confirmPassword"
+              class="form-control password-input"
+              style="border-radius: 16px;"
+              placeholder="Re-enter your new password"
+              autocomplete="new-password"
+              required
+            />
+            <button
+              type="button"
+              class="password-toggle-btn"
+              data-target="resetConfirmPassword"
+              aria-label="Toggle confirm password visibility"
+              aria-pressed="false"
+            >
+              <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                <line x1="2" y1="2" x2="22" y2="22"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="register-actions">
+          <button type="submit" class="btn btn-primary register-submit-btn">Update Password</button>
+          <p class="register-footer-link">
+            <a href="/login">Back to Sign In</a>
+          </p>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var toggleButtons = document.querySelectorAll('.password-toggle-btn');
+      toggleButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-target');
+          var input = document.getElementById(targetId);
+          if (!input) return;
+          var isCurrentlyHidden = input.type === 'password';
+          input.type = isCurrentlyHidden ? 'text' : 'password';
+          btn.classList.toggle('is-visible', isCurrentlyHidden);
+          btn.setAttribute('aria-pressed', String(isCurrentlyHidden));
+        });
+      });
+
+      var pwdInput = document.getElementById('resetPassword');
+      var checklist = document.getElementById('resetPasswordChecklist');
+      if (pwdInput && checklist) {
+        var rules = {
+          length: function (v) { return v.length >= 8; },
+          upper: function (v) { return /[A-Z]/.test(v); },
+          lower: function (v) { return /[a-z]/.test(v); },
+          number: function (v) { return /[0-9]/.test(v); },
+          special: function (v) { return /[^A-Za-z0-9]/.test(v); }
+        };
+        pwdInput.addEventListener('input', function () {
+          var val = pwdInput.value || '';
+          Object.keys(rules).forEach(function (key) {
+            var li = checklist.querySelector('[data-rule="' + key + '"]');
+            if (li) li.classList.toggle('is-valid', rules[key](val));
+          });
+        });
+      }
+    })();
+  </script>
 </body>
 </html>`;
   }

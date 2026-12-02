@@ -5,6 +5,7 @@
  * Supports both server-rendered HTML (with inline error preservation) and JSON API clients.
  */
 
+const crypto = require('crypto');
 const UserModel = require('../models/userModel');
 const AuthViews = require('../views/authViews');
 const mailService = require('../services/mailService');
@@ -120,6 +121,7 @@ class AuthController {
     }
 
     const notice = req.query?.msg ? String(req.query.msg) : null;
+    const noticeType = req.query?.type === 'success' ? 'success' : 'info';
     const nextUrl =
       req.query?.next &&
       String(req.query.next).startsWith('/') &&
@@ -131,6 +133,7 @@ class AuthController {
     return res.status(200).send(
       AuthViews.renderLoginPage({
         notice,
+        noticeType,
         nextUrl
       })
     );
@@ -216,6 +219,149 @@ class AuthController {
     }
 
     return res.redirect('/');
+  }
+
+  /**
+   * GET /forgot-password
+   * Renders the Alumly Forgot Password page (guests only).
+   */
+  static async renderForgotPassword(req, res) {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.status(200).send(AuthViews.renderForgotPasswordPage());
+  }
+
+  /**
+   * POST /forgot-password
+   * Generates a 1-hour cryptographically secure reset token if the email exists,
+   * dispatches the reset link via Mailtrap SMTP, and always returns a generic
+   * confirmation message to prevent email enumeration.
+   */
+  static async handleForgotPassword(req, res) {
+    const acceptsJsonOnly =
+      req.xhr ||
+      (req.headers.accept &&
+        req.headers.accept.includes('application/json') &&
+        !req.headers.accept.includes('text/html'));
+
+    const email = req.body?.email ? String(req.body.email).trim().toLowerCase() : '';
+    const genericConfirmation =
+      "If an account exists for that email, we've sent a password reset link. Please check your inbox.";
+
+    if (!email || !UserModel.isValidEmail(email)) {
+      const errMsg = 'Please enter a valid email address.';
+      if (acceptsJsonOnly) {
+        return res.status(400).json({ status: 'error', message: errMsg });
+      }
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(400).send(
+        AuthViews.renderForgotPasswordPage({
+          error: errMsg,
+          values: { email }
+        })
+      );
+    }
+
+    const user = await UserModel.findByEmail(email);
+    if (user) {
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+      await UserModel.setResetPasswordToken(user.id, token, expiresAt);
+
+      const resetUrl = `${req.protocol}://${req.get('host')}/reset-password/${token}`;
+      mailService.sendPasswordResetEmail(user, resetUrl).catch((mailErr) => {
+        console.error('[AuthController] Password reset email dispatch error:', mailErr.message);
+      });
+    }
+
+    if (acceptsJsonOnly) {
+      return res.status(200).json({
+        status: 'success',
+        message: genericConfirmation
+      });
+    }
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.status(200).send(
+      AuthViews.renderForgotPasswordPage({
+        success: genericConfirmation
+      })
+    );
+  }
+
+  /**
+   * GET /reset-password/:token
+   * Validates the reset token & expiry and renders the Reset Password form.
+   */
+  static async renderResetPassword(req, res) {
+    const token = req.params?.token ? String(req.params.token).trim() : '';
+    const user = await UserModel.findByValidResetToken(token);
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    if (!user) {
+      return res.status(400).send(
+        AuthViews.renderResetPasswordPage({
+          tokenInvalid: true,
+          error: 'This password reset link is invalid or has expired. Please request a new one.'
+        })
+      );
+    }
+
+    return res.status(200).send(
+      AuthViews.renderResetPasswordPage({
+        token
+      })
+    );
+  }
+
+  /**
+   * POST /reset-password/:token
+   * Re-validates token & expiry, enforces strong password policy + match,
+   * hashes via scrypt, clears token columns, and redirects to /login.
+   */
+  static async handleResetPassword(req, res) {
+    const acceptsJsonOnly =
+      req.xhr ||
+      (req.headers.accept &&
+        req.headers.accept.includes('application/json') &&
+        !req.headers.accept.includes('text/html'));
+
+    const token = req.params?.token ? String(req.params.token).trim() : '';
+    const password = req.body?.password || '';
+    const confirmPassword = req.body?.confirmPassword || '';
+
+    try {
+      await UserModel.resetPasswordWithToken(token, password, confirmPassword);
+
+      if (acceptsJsonOnly) {
+        return res.status(200).json({
+          status: 'success',
+          message: 'Your password has been updated. You can now sign in.'
+        });
+      }
+
+      const okMsg = encodeURIComponent('Your password has been reset successfully. Please sign in with your new password.');
+      return res.redirect(`/login?msg=${okMsg}&type=success`);
+    } catch (err) {
+      const statusCode = err.statusCode && err.statusCode < 500 ? err.statusCode : 400;
+
+      if (acceptsJsonOnly) {
+        return res.status(statusCode).json({
+          status: 'error',
+          message: err.message,
+          errors: err.validationErrors || [err.message]
+        });
+      }
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(statusCode).send(
+        AuthViews.renderResetPasswordPage({
+          token,
+          tokenInvalid: Boolean(err.tokenInvalid),
+          error: err.message,
+          errors: err.validationErrors || []
+        })
+      );
+    }
   }
 }
 

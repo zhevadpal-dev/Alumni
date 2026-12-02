@@ -176,7 +176,98 @@ async function sendWelcomeEmail(user) {
   });
 }
 
+/**
+ * Send a branded Alumly HTML password reset email containing a 1-hour reset link.
+ *
+ * @param {Object} user - Target user record ({ name, full_name, email })
+ * @param {string} resetUrl - Full URL to /reset-password/:token
+ * @returns {Promise<{sent: boolean, messageId?: string, error?: string}>}
+ */
+async function sendPasswordResetEmail(user, resetUrl) {
+  if (!user || !user.email || !resetUrl) {
+    return { sent: false, error: 'Invalid user or reset URL' };
+  }
+
+  const fullName = user.full_name || user.name || 'Member';
+  const safeName = escapeHtml(fullName);
+  const safeUrl = escapeHtml(resetUrl);
+
+  const subject = 'Reset your Alumly password';
+
+  const text = [
+    `Hi ${fullName},`,
+    '',
+    'We received a request to reset your Alumly account password.',
+    '',
+    `Reset your password using this link (valid for 1 hour):`,
+    resetUrl,
+    '',
+    'If you did not request a password reset, you can safely ignore this email — your password will remain unchanged.',
+    '',
+    'Warm regards,',
+    'The Alumly Security Team'
+  ].join('\n');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Your Alumly Password</title>
+</head>
+<body style="margin:0; padding:32px 16px; background:linear-gradient(135deg, #fff3ec 0%, #ffe6f0 100%); font-family:-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif; color:#16191c;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px; margin:0 auto;">
+    <tr>
+      <td style="background:#ffffff; border-radius:24px; padding:36px 32px; border:1px solid #f0e4e8;">
+        <div style="margin-bottom:24px;">
+          <span style="display:inline-block; padding:6px 14px; border-radius:9999px; background:#fff1f5; color:#d93b68; font-size:12px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase;">
+            ● Alumly Security
+          </span>
+        </div>
+
+        <h1 style="margin:0 0 12px 0; font-size:24px; line-height:1.25; font-weight:700; color:#16191c;">
+          Password Reset Request
+        </h1>
+
+        <p style="margin:0 0 18px 0; font-size:15px; line-height:1.6; color:#4a4a4c;">
+          Hi <strong style="color:#16191c;">${safeName}</strong>, we received a request to reset the password for your Alumly account. Click the button below to choose a new password.
+        </p>
+
+        <div style="margin:26px 0;">
+          <a href="${safeUrl}" style="display:inline-block; padding:13px 28px; border-radius:9999px; background:#16191c; color:#ffffff; font-size:15px; font-weight:600; text-decoration:none;">
+            Reset Password
+          </a>
+        </div>
+
+        <div style="background:#faf7f8; border:1px solid #f2e8ec; border-radius:16px; padding:16px 18px; margin:0 0 22px 0;">
+          <p style="margin:0 0 6px 0; font-size:13px; font-weight:600; color:#16191c;">
+            ⏱ This link expires in 1 hour
+          </p>
+          <p style="margin:0; font-size:13px; line-height:1.55; color:#64686e; word-break:break-all;">
+            If the button doesn't work, copy and paste this link into your browser:<br>
+            <a href="${safeUrl}" style="color:#d93b68; text-decoration:underline;">${safeUrl}</a>
+          </p>
+        </div>
+
+        <p style="margin:0; font-size:13px; line-height:1.6; color:#64686e;">
+          If you didn't request this change, you can safely ignore this email — your password will remain unchanged.
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return sendMail({
+    to: user.email,
+    subject,
+    text,
+    html
+  });
+}
+
 module.exports = {
   sendMail,
-  sendWelcomeEmail
+  sendWelcomeEmail,
+  sendPasswordResetEmail
 };

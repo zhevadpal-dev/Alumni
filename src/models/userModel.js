@@ -264,6 +264,122 @@ class UserModel {
     return safeUser;
   }
 
+  /**
+   * Validate a password + confirmation against Alumly's 5-rule strong password policy.
+   *
+   * @param {string} password
+   * @param {string} confirmPassword
+   * @returns {string[]} Array of validation error messages (empty if valid)
+   */
+  static validateStrongPassword(password, confirmPassword) {
+    const errors = [];
+    const pwd = password ? String(password) : '';
+    const confirm = confirmPassword ? String(confirmPassword) : '';
+
+    if (pwd.length < 8) {
+      errors.push('Password must be at least 8 characters long.');
+    }
+    if (!/[A-Z]/.test(pwd)) {
+      errors.push('Password must include at least one uppercase letter.');
+    }
+    if (!/[a-z]/.test(pwd)) {
+      errors.push('Password must include at least one lowercase letter.');
+    }
+    if (!/[0-9]/.test(pwd)) {
+      errors.push('Password must include at least one number.');
+    }
+    if (!/[^A-Za-z0-9]/.test(pwd)) {
+      errors.push('Password must include at least one special character.');
+    }
+    if (pwd !== confirm) {
+      errors.push('Passwords do not match.');
+    }
+
+    return errors;
+  }
+
+  /**
+   * Persist a cryptographically secure password reset token and expiry timestamp.
+   *
+   * @param {number} userId
+   * @param {string} token
+   * @param {Date} expiresAt
+   */
+  static async setResetPasswordToken(userId, token, expiresAt) {
+    const sql = `
+      UPDATE users
+      SET reset_password_token = $1,
+          reset_password_expires = $2,
+          updated_at = NOW()
+      WHERE id = $3
+      RETURNING ${this.SAFE_COLUMNS}
+    `;
+    const res = await query(sql, [token, expiresAt, userId]);
+    return res.rows[0] || null;
+  }
+
+  /**
+   * Look up a user by a non-expired password reset token.
+   *
+   * @param {string} token
+   * @returns {Promise<Object|null>}
+   */
+  static async findByValidResetToken(token) {
+    if (!token || typeof token !== 'string' || !token.trim()) return null;
+
+    const sql = `
+      SELECT ${this.SAFE_COLUMNS}
+      FROM users
+      WHERE reset_password_token = $1
+        AND reset_password_expires IS NOT NULL
+        AND reset_password_expires > NOW()
+      LIMIT 1
+    `;
+    const res = await query(sql, [token.trim()]);
+    return res.rows[0] || null;
+  }
+
+  /**
+   * Reset a user's password using a valid, non-expired token.
+   * Enforces strong password policy, hashes via scrypt, and clears reset columns.
+   *
+   * @param {string} token
+   * @param {string} newPassword
+   * @param {string} confirmPassword
+   * @returns {Promise<Object>} Updated safe user record
+   */
+  static async resetPasswordWithToken(token, newPassword, confirmPassword) {
+    const user = await this.findByValidResetToken(token);
+    if (!user) {
+      const error = new Error('This password reset link is invalid or has expired. Please request a new one.');
+      error.statusCode = 400;
+      error.tokenInvalid = true;
+      throw error;
+    }
+
+    const errors = this.validateStrongPassword(newPassword, confirmPassword);
+    if (errors.length > 0) {
+      const error = new Error(errors.join(' '));
+      error.statusCode = 400;
+      error.validationErrors = errors;
+      throw error;
+    }
+
+    const newHash = await hashPassword(newPassword);
+
+    const sql = `
+      UPDATE users
+      SET password_hash = $1,
+          reset_password_token = NULL,
+          reset_password_expires = NULL,
+          updated_at = NOW()
+      WHERE id = $2
+      RETURNING ${this.SAFE_COLUMNS}
+    `;
+    const res = await query(sql, [newHash, user.id]);
+    return res.rows[0];
+  }
+
   // ==========================================
   // READ (R)
   // ==========================================

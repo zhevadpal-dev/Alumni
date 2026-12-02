@@ -708,6 +708,10 @@ npm run dev
 | `GET` | `/login` | Render Alumly iOS glassmorphism Sign In page (redirects to `/` if already logged in) | Server-rendered HTML login card with show/hide password toggle |
 | `POST` | `/login` | Authenticate `email` & `password` against PostgreSQL `scrypt` hash and establish signed HTTP-only session cookie | Body: `email`, `password` -> redirects to `/` or returns 200 JSON |
 | `POST` / `GET` | `/logout` | Destroy signed user session cookie (`alumly_session`) and redirect to `/` | Clears `res.locals.currentUser` |
+| `GET` | `/forgot-password` | Render Alumly frosted-glass Forgot Password page (`requireGuest`) | Redirects to `/` if already signed in |
+| `POST` | `/forgot-password` | Generate 1-hour secure reset token, send Mailtrap email via `mailService.sendPasswordResetEmail`, and return generic confirmation | Body: `email` |
+| `GET` | `/reset-password/:token` | Validate reset token & expiry and render Reset Password form (`requireGuest`) | Shows expired-link recovery state on invalid token |
+| `POST` | `/reset-password/:token` | Validate token + strong password policy, hash via `crypto.scrypt`, clear reset columns, and redirect to `/login` | Body: `password`, `confirmPassword` |
 
 ### 🧭 Personal Workspace Endpoints (`WorkspaceController` ➡️ Data-Isolated by `req.session.user.id`)
 

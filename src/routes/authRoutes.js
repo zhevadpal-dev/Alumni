@@ -16,6 +16,10 @@ router.get('/register', requireGuest, asyncHandler(AuthController.renderRegister
 router.post('/register', requireGuest, asyncHandler(AuthController.handleRegister));
 router.get('/login', requireGuest, asyncHandler(AuthController.renderLogin));
 router.post('/login', requireGuest, asyncHandler(AuthController.handleLogin));
+router.get('/forgot-password', requireGuest, asyncHandler(AuthController.renderForgotPassword));
+router.post('/forgot-password', requireGuest, asyncHandler(AuthController.handleForgotPassword));
+router.get('/reset-password/:token', requireGuest, asyncHandler(AuthController.renderResetPassword));
+router.post('/reset-password/:token', requireGuest, asyncHandler(AuthController.handleResetPassword));
 router.post('/logout', asyncHandler(AuthController.handleLogout));
 router.get('/logout', asyncHandler(AuthController.handleLogout));
 

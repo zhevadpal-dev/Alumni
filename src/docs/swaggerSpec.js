@@ -447,6 +447,95 @@ const swaggerSpec = {
         }
       }
     },
+    '/forgot-password': {
+      get: {
+        tags: ['Authentication (AuthController)'],
+        summary: 'Render Forgot Password page (guests only)',
+        description: 'Protected by requireGuest. Renders the frosted-glass Forgot Password request form.',
+        responses: {
+          '200': { description: 'Forgot Password HTML page rendered successfully' },
+          '302': { description: 'Already authenticated — redirects to /' }
+        }
+      },
+      post: {
+        tags: ['Authentication (AuthController)'],
+        summary: 'Request a 1-hour password reset link via Mailtrap SMTP',
+        description: 'Generates a cryptographically secure 32-byte hex reset token valid for 1 hour, sends reset email via mailService.sendPasswordResetEmail, and always returns a generic confirmation message to prevent email enumeration.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/x-www-form-urlencoded': {
+              schema: {
+                type: 'object',
+                required: ['email'],
+                properties: {
+                  email: { type: 'string', format: 'email', example: 'deniz.arslan@university.edu' }
+                }
+              }
+            },
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email'],
+                properties: {
+                  email: { type: 'string', format: 'email', example: 'deniz.arslan@university.edu' }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '200': { description: 'Generic confirmation returned (reset link dispatched if email exists)' },
+          '400': { description: 'Invalid email format' }
+        }
+      }
+    },
+    '/reset-password/{token}': {
+      get: {
+        tags: ['Authentication (AuthController)'],
+        summary: 'Validate reset token and render Reset Password form (guests only)',
+        parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'Valid token — renders Reset Password HTML form' },
+          '400': { description: 'Invalid or expired reset token' }
+        }
+      },
+      post: {
+        tags: ['Authentication (AuthController)'],
+        summary: 'Reset password using a valid 1-hour reset token',
+        parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/x-www-form-urlencoded': {
+              schema: {
+                type: 'object',
+                required: ['password', 'confirmPassword'],
+                properties: {
+                  password: { type: 'string', example: 'NewStrong@2026' },
+                  confirmPassword: { type: 'string', example: 'NewStrong@2026' }
+                }
+              }
+            },
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['password', 'confirmPassword'],
+                properties: {
+                  password: { type: 'string', example: 'NewStrong@2026' },
+                  confirmPassword: { type: 'string', example: 'NewStrong@2026' }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '302': { description: 'Password updated and token cleared — redirects to /login with success banner' },
+          '200': { description: 'Password updated (JSON API clients)' },
+          '400': { description: 'Invalid/expired token or weak/mismatched password' }
+        }
+      }
+    },
     '/my-applications': {
       get: {
         tags: ['Personal Workspace (WorkspaceController)'],
