@@ -1,0 +1,13 @@
+$kind: http-request
+description: Admin-only endpoint that sends a Mailtrap SMTP test email via mailService.sendMail and redirects to /admin?tab=mail-test with a status banner.
+url: "{{baseUrl}}/admin/mail-test"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+body:
+  type: urlencoded
+  content:
+    to: yoorakim553@gmail.com
+    subject: Alumly SMTP Test Email
+    message: Hello from Alumly! Your Mailtrap SMTP integration is working properly.
+order: 3510

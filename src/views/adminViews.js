@@ -18,7 +18,7 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-const VALID_TABS = ['users', 'jobs', 'announcements', 'applications'];
+const VALID_TABS = ['users', 'jobs', 'announcements', 'applications', 'mail-test'];
 const APPLICATION_STATUSES = [
   'Submitted',
   'Under Review',
@@ -229,6 +229,7 @@ class AdminViews {
       <button type="button" class="admin-tab-btn ${activeTab === 'jobs' ? 'active' : ''}" data-tab="jobs" role="tab" aria-selected="${activeTab === 'jobs'}">Jobs (${jobs.length})</button>
       <button type="button" class="admin-tab-btn ${activeTab === 'announcements' ? 'active' : ''}" data-tab="announcements" role="tab" aria-selected="${activeTab === 'announcements'}">Announcements (${announcements.length})</button>
       <button type="button" class="admin-tab-btn ${activeTab === 'applications' ? 'active' : ''}" data-tab="applications" role="tab" aria-selected="${activeTab === 'applications'}">Applications (${applications.length})</button>
+      <button type="button" class="admin-tab-btn ${activeTab === 'mail-test' ? 'active' : ''}" data-tab="mail-test" role="tab" aria-selected="${activeTab === 'mail-test'}">Mail Test</button>
     </div>
 
     <!-- TAB 1: USERS MANAGEMENT -->
@@ -358,6 +359,63 @@ class AdminViews {
           </tbody>
         </table>
       </div>
+    </section>
+
+    <!-- TAB 5: MAIL TEST (EXTERNAL SERVICES — MAILTRAP SMTP) -->
+    <section class="admin-panel-card ${activeTab === 'mail-test' ? 'is-active' : ''}" data-panel="mail-test">
+      <div class="admin-panel-header">
+        <div>
+          <h2 class="admin-panel-title">Mail Test (Mailtrap SMTP)</h2>
+          <p class="admin-panel-sub">Send a live transactional test email through Alumly's decoupled Mailing Service to verify SMTP connectivity.</p>
+        </div>
+      </div>
+
+      <form action="/admin/mail-test" method="POST" class="admin-inline-create" style="max-width: 680px;">
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label for="adminMailTo">Recipient Email *</label>
+          <input
+            type="email"
+            id="adminMailTo"
+            name="to"
+            class="form-control"
+            style="border-radius: 16px;"
+            value="${escapeHtml(currentUser.email || '')}"
+            placeholder="recipient@university.edu"
+            required
+          >
+        </div>
+
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label for="adminMailSubject">Subject</label>
+          <input
+            type="text"
+            id="adminMailSubject"
+            name="subject"
+            class="form-control"
+            style="border-radius: 16px;"
+            value="Alumly SMTP Test Email"
+            placeholder="Alumly SMTP Test Email"
+          >
+        </div>
+
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label for="adminMailMessage">Message</label>
+          <textarea
+            id="adminMailMessage"
+            name="message"
+            class="form-control"
+            style="border-radius: 16px; min-height: 112px; resize: vertical;"
+            placeholder="Write a test message..."
+          >Hello from Alumly! Your Mailtrap SMTP integration is working properly.</textarea>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 12px;">
+          <button
+            type="submit"
+            style="display: inline-flex; align-items: center; justify-content: center; padding: 11px 24px; border-radius: 9999px; background: #16191c; color: #ffffff; font-size: 0.9rem; font-weight: 600; border: 1px solid #16191c; cursor: pointer;"
+          >Send Test Email</button>
+        </div>
+      </form>
     </section>
   </main>
 

@@ -2078,6 +2078,38 @@
         "description": "Redirects the authenticated user directly to their own profile page (/users/:id)."
       },
       "response": []
+    },
+    {
+      "name": "Web Admin Mail Test (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "to", "value": "yoorakim553@gmail.com", "type": "text" },
+            { "key": "subject", "value": "Alumly SMTP Test Email", "type": "text" },
+            { "key": "message", "value": "Hello from Alumly! Your Mailtrap SMTP integration is working properly.", "type": "text" }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/mail-test",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "mail-test"
+          ]
+        },
+        "description": "Admin-only endpoint that sends a Mailtrap SMTP test email via mailService.sendMail and redirects to /admin?tab=mail-test with a glass status banner."
+      },
+      "response": []
     }
   ]
 }

@@ -547,6 +547,33 @@ const swaggerSpec = {
         responses: { '302': { description: 'Redirects to /admin?tab=applications with status banner' }, '403': { description: 'Forbidden' } }
       }
     },
+    '/admin/mail-test': {
+      post: {
+        tags: ['Admin Panel (AdminController)'],
+        summary: 'Send a Mailtrap SMTP test email from Admin Panel (Admin only)',
+        description: 'Protected by requireAuth + requireRole("Admin"). Dispatches a test email via src/services/mailService.js and redirects back to /admin?tab=mail-test with a status banner.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/x-www-form-urlencoded': {
+              schema: {
+                type: 'object',
+                required: ['to'],
+                properties: {
+                  to: { type: 'string', format: 'email', example: 'yoorakim553@gmail.com' },
+                  subject: { type: 'string', example: 'Alumly SMTP Test Email' },
+                  message: { type: 'string', example: 'Hello from Alumly! Your Mailtrap SMTP integration is working properly.' }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '302': { description: 'Redirects to /admin?tab=mail-test with success or error banner' },
+          '403': { description: 'Forbidden — Admin role required' }
+        }
+      }
+    },
     '/register': {
       get: {
         tags: ['Authentication & Registration (AuthController)'],

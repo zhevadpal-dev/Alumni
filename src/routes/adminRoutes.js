@@ -31,4 +31,7 @@ router.post('/admin/announcements/:id/delete', ...adminOnly, asyncHandler(AdminC
 router.post('/admin/applications/:id/status', ...adminOnly, asyncHandler(AdminController.updateApplicationStatus));
 router.post('/admin/applications/:id/delete', ...adminOnly, asyncHandler(AdminController.deleteApplication));
 
+// External Services — Mailtrap SMTP Test
+router.post('/admin/mail-test', ...adminOnly, asyncHandler(AdminController.sendTestEmail));
+
 module.exports = router;

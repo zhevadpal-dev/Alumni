@@ -729,6 +729,7 @@ npm run dev
 | `POST` | `/admin/announcements/:id/delete` | Delete an announcement from the Admin Panel | `requireAuth`, `requireRole('Admin')` |
 | `POST` | `/admin/applications/:id/status` | Update a candidate application's pipeline status | `requireAuth`, `requireRole('Admin')` |
 | `POST` | `/admin/applications/:id/delete` | Remove an application record | `requireAuth`, `requireRole('Admin')` |
+| `POST` | `/admin/mail-test` | Send a live Mailtrap SMTP test email via `mailService.sendMail` with instant glass banner feedback | `requireAuth`, `requireRole('Admin')` |
 
 ### 🚀 REST API User Endpoints (`ApiUserController` ➡️ `/api/users`)
 
