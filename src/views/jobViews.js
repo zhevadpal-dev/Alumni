@@ -807,16 +807,28 @@ class JobViews {
                       <textarea id="app_coverLetter" name="coverLetter" class="form-control" style="min-height: 110px; resize: vertical;" placeholder="Summarize your qualifications, motivation, and why you are a great match for this role..."></textarea>
                     </div>
                     <div class="form-group full">
-                      <label for="app_resume_pdf">Resume / CV (PDF)</label>
-                      <input
-                        type="file"
-                        id="app_resume_pdf"
-                        name="resume_pdf"
-                        accept="application/pdf,.pdf"
-                        class="form-control"
-                        style="padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.72); border: 1px dashed rgba(22, 25, 28, 0.22); cursor: pointer;"
-                      >
-                      <div class="form-hint">PDF format only, max 5 MB.</div>
+                      <label for="resume_pdf">Resume / CV (PDF) *</label>
+                      <div style="position: relative;">
+                        <input
+                          type="file"
+                          id="resume_pdf"
+                          name="resume_pdf"
+                          accept="application/pdf,.pdf"
+                          required
+                          style="position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; bottom: 0; left: 16px;"
+                        >
+                        <div
+                          id="resume-upload-box"
+                          role="button"
+                          tabindex="0"
+                          aria-controls="resume_pdf"
+                          style="background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(22, 25, 28, 0.14); border-radius: 16px; padding: 8px 12px; display: flex; align-items: center; gap: 12px; cursor: pointer;"
+                        >
+                          <span style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 16px; border-radius: 9999px; background: #16191c; color: #ffffff; font-size: 0.84rem; font-weight: 600; white-space: nowrap;">Choose PDF File</span>
+                          <span id="resume-box-hint" style="color: #64686e; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Select a PDF document...</span>
+                        </div>
+                      </div>
+                      <p id="resume-file-status" style="margin: 8px 0 0 2px; font-size: 0.82rem; color: #64686e;">No file selected · PDF format only, max 5 MB</p>
                     </div>
                     <div class="form-group">
                       <label for="app_linkedin_url">LinkedIn Profile (Optional)</label>
@@ -838,6 +850,50 @@ class JobViews {
                     </button>
                   </div>
                 </form>
+                <script>
+                  (function () {
+                    var input = document.getElementById('resume_pdf');
+                    var box = document.getElementById('resume-upload-box');
+                    var boxHint = document.getElementById('resume-box-hint');
+                    var statusEl = document.getElementById('resume-file-status');
+                    if (!input || !box || !statusEl) return;
+
+                    function formatBytes(bytes) {
+                      if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+                      if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+                      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+                    }
+
+                    box.addEventListener('click', function () { input.click(); });
+                    box.addEventListener('keydown', function (e) {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        input.click();
+                      }
+                    });
+
+                    input.addEventListener('change', function () {
+                      var file = input.files && input.files[0];
+                      if (file) {
+                        statusEl.textContent = 'Selected: ' + file.name + ' (' + formatBytes(file.size) + ')';
+                        statusEl.style.color = '#16191c';
+                        statusEl.style.fontWeight = '600';
+                        if (boxHint) {
+                          boxHint.textContent = 'Ready to upload';
+                          boxHint.style.color = '#16191c';
+                        }
+                      } else {
+                        statusEl.textContent = 'No file selected · PDF format only, max 5 MB';
+                        statusEl.style.color = '#64686e';
+                        statusEl.style.fontWeight = '400';
+                        if (boxHint) {
+                          boxHint.textContent = 'Select a PDF document...';
+                          boxHint.style.color = '#64686e';
+                        }
+                      }
+                    });
+                  })();
+                </script>
               `;
             })()}
           </div>

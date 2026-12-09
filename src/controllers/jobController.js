@@ -328,8 +328,17 @@ class JobController {
       const applicantUserId =
         isAdmin && !isNaN(parsedRequested) ? parsedRequested : Number(currentUser.id);
 
-      const resumePdfName = req.file ? req.file.originalname : null;
-      const resumePdfData = req.file ? req.file.buffer.toString('base64') : null;
+      // Enforce mandatory PDF resume upload on backend
+      if (!req.file || !req.file.buffer) {
+        const missingMsg = 'Please attach your Resume/CV in PDF format before submitting.';
+        if (isFormSubmit) {
+          return res.redirect(`/jobs/${jobId}?error=${encodeURIComponent(missingMsg)}#apply-form`);
+        }
+        return res.status(400).json({ status: 'error', message: missingMsg });
+      }
+
+      const resumePdfName = req.file.originalname;
+      const resumePdfData = req.file.buffer.toString('base64');
 
       const application = await ApplicationModel.create({
         userId: applicantUserId,
