@@ -15,6 +15,18 @@ The backend is built with **Node.js** and **Express**, utilizing **PostgreSQL** 
 
 ---
 
+## 🌐 Live Demo
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Alumly-16191c?style=for-the-badge&logo=render&logoColor=white)](https://alumly.onrender.com)
+
+- **Live Website:** [https://alumly.onrender.com](https://alumly.onrender.com)
+- **Interactive Swagger API Docs:** [https://alumly.onrender.com/api/swagger](https://alumly.onrender.com/api/swagger)
+
+> [!NOTE]
+> **Alumly** is deployed on Render's free tier. If the service has been idle, the very first request may take **30–50 seconds** to wake up while the instance spins up.
+
+---
+
 ## 🎨 Brand & Design Documentation
 
 Comprehensive specifications for the **Alumly** brand identity and iOS glassmorphism design language:
