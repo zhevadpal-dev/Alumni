@@ -1,6 +1,7 @@
 const app = require('./src/app');
 const { testConnection } = require('./src/config/db');
 const { runMigrations } = require('./src/migrations/runner');
+const { syncSoleAdminFromEnv } = require('./src/config/adminBootstrap');
 
 const PORT = process.env.PORT || 3000;
 
@@ -11,6 +12,9 @@ async function startServer() {
 
     // 2. Ensure all tables, columns, and seeds are idempotently migrated on startup
     await runMigrations();
+
+    // 3. Optionally sync sole admin account from ADMIN_EMAIL / ADMIN_PASSWORD env vars
+    await syncSoleAdminFromEnv();
   } catch (err) {
     console.error('Warning: Database initialization encountered an error:', err.message);
   }
