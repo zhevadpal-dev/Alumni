@@ -414,10 +414,6 @@ class JobViews {
               </div>
               <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                 <a href="/jobs/${job.id}" class="btn btn-primary btn-sm">View & Apply →</a>
-                <a href="/jobs/${job.id}/edit" class="btn-glass-pill btn-edit">Edit</a>
-                <form action="/jobs/${job.id}/delete" method="POST" style="display:inline; margin: 0;" onsubmit="return confirm('Are you sure you want to delete this job posting?');">
-                  <button type="submit" class="btn-glass-pill btn-delete">Delete</button>
-                </form>
               </div>
             </div>
           </div>
@@ -684,12 +680,6 @@ class JobViews {
                 <span class="badge ${job.status === 'Active' ? 'badge-active' : 'badge-closed'}" style="margin-left: 6px;">${escapeHtml(job.status)}</span>
                 <h1 style="font-family: var(--font-serif); font-size: 2rem; font-weight: 600; margin: 10px 0 4px 0; color: #16191c; letter-spacing: -0.02em;">${escapeHtml(job.title)}</h1>
                 <div style="font-size: 1.1rem; color: #4a4a4c; font-weight: 600;">🏢 ${escapeHtml(job.company)}</div>
-              </div>
-              <div style="display: flex; gap: 10px; align-items: center; flex-shrink: 0;">
-                <a href="/jobs/${job.id}/edit" class="btn-action-pill">✏️ Edit Job</a>
-                <form action="/jobs/${job.id}/delete" method="POST" onsubmit="return confirm('Are you sure you want to delete this job posting?');" style="display:inline; margin: 0;">
-                  <button type="submit" class="btn-action-pill btn-delete">🗑️ Delete</button>
-                </form>
               </div>
             </div>
 
