@@ -11,6 +11,7 @@
  */
 
 const { getGlobalStyles, getHeadTags, renderSharedHeader } = require('./styles');
+const { getCurrentUser } = require('../middlewares/session');
 
 class AnnouncementViews {
   /**
@@ -28,8 +29,9 @@ class AnnouncementViews {
    * Universal header navigation bar
    */
   static renderNavbar(activeTab = 'announcements', hideActionBtn = false) {
+    const cu = getCurrentUser();
     return renderSharedHeader({
-      extraRightHtml: hideActionBtn ? '' : '<a href="#new-announcement" class="btn btn-primary btn-sm">+ New Announcement</a>'
+      extraRightHtml: !hideActionBtn && cu ? '<a href="#new-announcement" class="btn btn-primary btn-sm">+ New Announcement</a>' : ''
     });
   }
 
@@ -94,10 +96,17 @@ class AnnouncementViews {
           <td>
             <div class="action-cell">
               <a href="/announcements/${a.id}" class="btn-action-pill" title="View details">🔍 View</a>
+              ${(() => {
+                const cu = getCurrentUser();
+                const isAdmin = Boolean(cu && String(cu.role || '').trim().toLowerCase() === 'admin');
+                return isAdmin
+                  ? `
               <a href="/announcements/${a.id}/edit" class="btn-action-pill" title="Edit announcement">✏️ Edit</a>
               <form action="/announcements/${a.id}/delete" method="POST" style="margin: 0; display: inline-flex;" onsubmit="return confirm('Delete announcement #${a.id}: &quot;${escapeHtml(a.title).replace(/"/g, '&quot;')}&quot;?');">
                 <button type="submit" class="btn-action-pill btn-delete" title="Delete">🗑️ Delete</button>
-              </form>
+              </form>`
+                  : '';
+              })()}
             </div>
           </td>
         </tr>
@@ -165,16 +174,27 @@ class AnnouncementViews {
             </table>
           </div>
 
-          <!-- CREATE FORM: POST /announcements -->
+          <!-- CREATE FORM: POST /announcements (Open to all logged-in users; guests prompted to sign in) -->
           <div class="glass-form-card" id="new-announcement" style="margin-top: 36px;">
             <div class="card-header" style="margin-bottom: 20px;">
               <h2 class="card-title" style="display: flex; align-items: center; gap: 8px;">
                 <span>📢 Publish New Announcement</span>
               </h2>
               <p style="color: #4a4a4c; font-size: 0.85rem; margin: 4px 0 0 0;">
-                Broadcast updates, conferences, or job bulletins to all alumni network members.
+                Broadcast updates, conferences, or community bulletins to all Alumly members.
               </p>
             </div>
+            ${(() => {
+              const cu = getCurrentUser();
+              if (!cu) {
+                return `
+                  <div style="background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(255, 255, 255, 0.88); border-radius: 18px; padding: 24px; text-align: center;">
+                    <p style="margin: 0 0 14px 0; color: #4a4a4c; font-size: 0.94rem;">Sign in to your Alumly account to publish a new announcement.</p>
+                    <a href="/login?next=${encodeURIComponent('/announcements#new-announcement')}" class="btn btn-primary" style="padding: 10px 24px; border-radius: 9999px;">Sign In to Publish →</a>
+                  </div>
+                `;
+              }
+              return `
             <form action="/announcements" method="POST">
               <div class="form-grid form-grid-2col">
                 <div class="form-group" style="grid-column: 1 / -1;">
@@ -194,7 +214,7 @@ class AnnouncementViews {
                 </div>
                 <div class="form-group">
                   <label for="author">Author / Office</label>
-                  <input type="text" id="author" name="author" class="form-control" placeholder="e.g. Alumni Relations Office" />
+                  <input type="text" id="author" name="author" class="form-control" value="${escapeHtml(cu.full_name || cu.name || '')}" placeholder="e.g. Alumni Relations Office" />
                 </div>
                 <div class="form-group full" style="grid-column: 1 / -1;">
                   <label for="content">Announcement Content *</label>
@@ -205,7 +225,8 @@ class AnnouncementViews {
                 <button type="reset" class="btn btn-secondary" style="border-radius: 100px;">Reset</button>
                 <button type="submit" class="btn btn-primary">📢 Publish Announcement</button>
               </div>
-            </form>
+            </form>`;
+            })()}
           </div>
         </div>
       </body>
@@ -266,12 +287,19 @@ class AnnouncementViews {
                 <span class="badge ${badgeClass}">${escapeHtml(announcement.category || 'General')}</span>
                 <span style="color: #4a4a4c; font-size: 0.85rem; font-family: var(--font-mono);">Announcement #${announcement.id}</span>
               </div>
+              ${(() => {
+                const cu = getCurrentUser();
+                const isAdmin = Boolean(cu && String(cu.role || '').trim().toLowerCase() === 'admin');
+                return isAdmin
+                  ? `
               <div class="action-cell">
                 <a href="/announcements/${announcement.id}/edit" class="btn-action-pill">✏️ Edit</a>
                 <form action="/announcements/${announcement.id}/delete" method="POST" style="margin: 0; display: inline-flex;" onsubmit="return confirm('Are you sure you want to delete this announcement?');">
                   <button type="submit" class="btn-action-pill btn-delete">🗑️ Delete</button>
                 </form>
-              </div>
+              </div>`
+                  : '';
+              })()}
             </div>
 
             <h1 style="font-family: var(--font-serif); margin: 0 0 16px 0; font-size: 2rem; color: #16191c; line-height: 1.25;">
@@ -290,7 +318,13 @@ class AnnouncementViews {
 
             <div style="border-top: 1px solid rgba(255, 255, 255, 0.5); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
               <a href="/announcements" class="btn-action-pill">← Return to Announcements</a>
-              <a href="/announcements/${announcement.id}/edit" class="btn btn-primary btn-sm">✏️ Edit Announcement</a>
+              ${(() => {
+                const cu = getCurrentUser();
+                const isAdmin = Boolean(cu && String(cu.role || '').trim().toLowerCase() === 'admin');
+                return isAdmin
+                  ? `<a href="/announcements/${announcement.id}/edit" class="btn btn-primary btn-sm">✏️ Edit Announcement</a>`
+                  : '';
+              })()}
             </div>
           </div>
         </div>
