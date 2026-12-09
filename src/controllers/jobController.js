@@ -125,14 +125,37 @@ class JobController {
     const isUrlEncoded = req.headers['content-type']?.includes('application/x-www-form-urlencoded');
 
     try {
-      const body = { ...req.body };
-      if (body.posterId === '' || body.posterId === undefined) {
-        if (req.session && req.session.user && req.session.user.id) {
-          body.posterId = req.session.user.id;
-        } else {
-          delete body.posterId;
+      const currentUser = req.session && req.session.user;
+      if (!currentUser || !currentUser.id) {
+        if (isHtml || isUrlEncoded) {
+          return res.redirect('/login?msg=Please+sign+in+to+post+a+job.&next=/jobs/new');
         }
+        return res.status(401).json({ status: 'error', message: 'Authentication required.' });
       }
+
+      const role = String(currentUser.role || '').trim().toLowerCase();
+      if (role !== 'alumni' && role !== 'admin') {
+        if (isHtml || isUrlEncoded) {
+          return res.redirect('/jobs?error=Only+Alumni+and+Admin+users+can+publish+job+opportunities.');
+        }
+        return res.status(403).json({
+          status: 'error',
+          message: 'Only Alumni and Admin users can publish job opportunities.'
+        });
+      }
+
+      const body = { ...(req.body || {}) };
+      const requestedPoster = body.posterId || body.posted_by;
+      const parsedRequested = requestedPoster ? parseInt(requestedPoster, 10) : NaN;
+
+      // Strictly enforce server-side poster ownership:
+      // Admins may specify a posterId (defaulting to themselves); Alumni ALWAYS post as themselves.
+      if (role === 'admin') {
+        body.posterId = !isNaN(parsedRequested) ? parsedRequested : Number(currentUser.id);
+      } else {
+        body.posterId = Number(currentUser.id);
+      }
+      delete body.posted_by;
 
       const created = await JobPostingModel.create(body);
 

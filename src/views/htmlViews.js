@@ -269,7 +269,7 @@ class HtmlViews {
           </p>
         </div>
         <div style="display: flex; gap: 10px;">
-          <a href="/jobs/new" class="btn btn-primary">+ Post Opportunity</a>
+          ${currentUser && (String(currentUser.role || '').toLowerCase() === 'alumni' || String(currentUser.role || '').toLowerCase() === 'admin') ? '<a href="/jobs/new" class="btn btn-primary">+ Post Opportunity</a>' : ''}
           <a href="/jobs" class="btn btn-secondary">Browse All Jobs</a>
         </div>
       </div>

@@ -333,8 +333,11 @@ class JobViews {
    * Universal header navigation bar
    */
   static renderNavbar(activeTab = 'jobs', hideActionBtn = false) {
+    const cu = getCurrentUser();
+    const role = cu ? String(cu.role || '').trim().toLowerCase() : '';
+    const canPublish = role === 'alumni' || role === 'admin';
     return renderSharedHeader({
-      extraRightHtml: hideActionBtn ? '' : '<a href="/jobs/new" class="btn btn-primary btn-sm">+ Post Job</a>'
+      extraRightHtml: !hideActionBtn && canPublish ? '<a href="/jobs/new" class="btn btn-primary btn-sm">+ Post Job</a>' : ''
     });
   }
 
@@ -516,7 +519,42 @@ class JobViews {
             ${jobCardsHtml}
           </div>
 
-          <!-- Quick Post Opportunity Form (Frosted Glass Container) -->
+          ${(() => {
+            const cu = getCurrentUser();
+            const role = cu ? String(cu.role || '').trim().toLowerCase() : '';
+            const canPublish = role === 'alumni' || role === 'admin';
+            if (!canPublish) return '';
+
+            const isAdmin = role === 'admin';
+            const displayName = cu.full_name || cu.name || 'Alumni Member';
+            const adminPosterOptions = users
+              .map(
+                (u) =>
+                  `<option value="${u.id}" ${Number(u.id) === Number(cu.id) ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.role || 'alumni')})</option>`
+              )
+              .join('');
+
+            const posterFieldHtml = isAdmin
+              ? `
+                <div class="form-group">
+                  <label for="q_posterId">Posted By</label>
+                  <select id="q_posterId" name="posterId" class="form-control">
+                    <option value="">-- Select Poster --</option>
+                    ${adminPosterOptions}
+                  </select>
+                </div>`
+              : `
+                <div class="form-group" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                  <label>Posted By</label>
+                  <div style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 9999px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.92); color: #16191c; font-size: 0.88rem;">
+                    <span style="color: #64686e;">Posting as:</span>
+                    <strong>${escapeHtml(displayName)}</strong>
+                    <span style="color: #64686e;">(Alumni)</span>
+                  </div>
+                </div>`;
+
+            return `
+          <!-- Quick Post Opportunity Form (Alumni & Admin Only — Frosted Glass Container) -->
           <div class="glass-form-card" id="quick-post-form">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
               <div>
@@ -524,7 +562,7 @@ class JobViews {
                   💼 Quick Post: Share a Career Opportunity
                 </h3>
                 <p style="color: #4a4a4c; font-size: 0.88rem; margin: 4px 0 0 0;">
-                  Alumni, recruiters, and faculty can publish new career opportunities directly to the network.
+                  Alumni and administrators can publish new career opportunities directly to the network.
                 </p>
               </div>
               <span class="badge" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9);">● DIRECT-POST</span>
@@ -558,13 +596,7 @@ class JobViews {
                   <label for="q_salaryRange">Salary Range</label>
                   <input type="text" id="q_salaryRange" name="salaryRange" class="form-control" placeholder="e.g. $85,000 - $115,000">
                 </div>
-                <div class="form-group">
-                  <label for="q_posterId">Posted By</label>
-                  <select id="q_posterId" name="posterId" class="form-control">
-                    <option value="">-- Select Poster --</option>
-                    ${userOptions}
-                  </select>
-                </div>
+                ${posterFieldHtml}
                 <div class="form-group full" style="grid-column: 1 / -1;">
                   <label for="q_description">Job Description *</label>
                   <textarea id="q_description" name="description" class="form-control" rows="3" required placeholder="Describe role responsibilities, team overview, and impact..."></textarea>
@@ -588,7 +620,8 @@ class JobViews {
                 <button type="submit" class="btn btn-primary">🚀 Publish Job Opportunity</button>
               </div>
             </form>
-          </div>
+          </div>`;
+          })()}
 
         </div>
       </body>
@@ -979,13 +1012,36 @@ class JobViews {
                     <option value="Closed">Closed</option>
                   </select>
                 </div>
+                ${(() => {
+                  const cu = getCurrentUser();
+                  const isAdmin = Boolean(cu && String(cu.role || '').trim().toLowerCase() === 'admin');
+                  const displayName = (cu && (cu.full_name || cu.name)) || 'Alumni Member';
+                  if (isAdmin) {
+                    const adminOpts = users
+                      .map(
+                        (u) =>
+                          `<option value="${u.id}" ${Number(u.id) === Number(cu.id) ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.role || 'alumni')})</option>`
+                      )
+                      .join('');
+                    return `
                 <div class="form-group">
                   <label for="posterId">Posted By</label>
                   <select id="posterId" name="posterId" class="form-control">
                     <option value="">-- Select Poster --</option>
-                    ${userOptions}
+                    ${adminOpts}
                   </select>
-                </div>
+                </div>`;
+                  }
+                  return `
+                <div class="form-group" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                  <label>Posted By</label>
+                  <div style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 9999px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.92); color: #16191c; font-size: 0.88rem;">
+                    <span style="color: #64686e;">Posting as:</span>
+                    <strong>${escapeHtml(displayName)}</strong>
+                    <span style="color: #64686e;">(Alumni)</span>
+                  </div>
+                </div>`;
+                })()}
                 <div class="form-group">
                   <label for="deadline">Application Deadline</label>
                   <input type="date" id="deadline" name="deadline" class="form-control">
@@ -1097,13 +1153,36 @@ class JobViews {
                     <option value="Expired" ${job.status === 'Expired' ? 'selected' : ''}>Expired</option>
                   </select>
                 </div>
+                ${(() => {
+                  const cu = getCurrentUser();
+                  const isAdmin = Boolean(cu && String(cu.role || '').trim().toLowerCase() === 'admin');
+                  const displayName = (cu && (cu.full_name || cu.name)) || 'Alumni Member';
+                  if (isAdmin) {
+                    const adminOpts = users
+                      .map(
+                        (u) =>
+                          `<option value="${u.id}" ${Number(u.id) === Number(cu.id) ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.role || 'alumni')})</option>`
+                      )
+                      .join('');
+                    return `
                 <div class="form-group">
                   <label for="posterId">Posted By</label>
                   <select id="posterId" name="posterId" class="form-control">
                     <option value="">-- Select Poster --</option>
-                    ${userOptions}
+                    ${adminOpts}
                   </select>
-                </div>
+                </div>`;
+                  }
+                  return `
+                <div class="form-group" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                  <label>Posted By</label>
+                  <div style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 9999px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.92); color: #16191c; font-size: 0.88rem;">
+                    <span style="color: #64686e;">Posting as:</span>
+                    <strong>${escapeHtml(displayName)}</strong>
+                    <span style="color: #64686e;">(Alumni)</span>
+                  </div>
+                </div>`;
+                })()}
                 <div class="form-group">
                   <label for="deadline">Application Deadline</label>
                   <input type="date" id="deadline" name="deadline" class="form-control" value="${formattedDeadline}">

@@ -11,13 +11,13 @@ const asyncHandler = require('../middlewares/asyncHandler');
 const { requireAuth, requireRole } = require('../middlewares/authMiddleware');
 const { uploadResumePdf } = require('../middlewares/uploadMiddleware');
 
-const JOB_PUBLISHER_ROLES = ['alumni', 'faculty', 'teacher', 'admin'];
+const JOB_PUBLISHER_ROLES = ['alumni', 'admin'];
 const adminOnly = [requireAuth, requireRole('admin')];
 
 // 1. READ (Public read-only Job Board browsing)
 router.get('/jobs', asyncHandler(JobController.list));
 
-// 2. CREATE (Role-restricted: Alumni, Faculty, Teacher, Admin)
+// 2. CREATE (Role-restricted: Alumni and Admin ONLY)
 router.get('/jobs/new', requireAuth, requireRole(...JOB_PUBLISHER_ROLES), asyncHandler(JobController.newForm));
 router.post('/jobs', requireAuth, requireRole(...JOB_PUBLISHER_ROLES), asyncHandler(JobController.create));
 
