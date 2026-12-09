@@ -3,19 +3,32 @@
  * Gathers server runtime telemetry, uptime, memory, and environment details.
  */
 
+const { query } = require('../config/db');
+
 class HealthController {
   /**
    * GET /api/health & GET /health
-   * Returns comprehensive system health check in JSON format
+   * Runs a lightweight PostgreSQL connectivity check (SELECT 1) and returns
+   * comprehensive system health telemetry in JSON format (no secrets exposed).
    */
-  static getHealth(req, res) {
+  static async getHealth(req, res) {
     const mem = process.memoryUsage();
     const uptimeSeconds = process.uptime();
 
-    return res.status(200).json({
-      status: 'OK',
-      healthy: true,
-      message: 'Alumly API is running healthy',
+    let databaseStatus = 'connected';
+    try {
+      await query('SELECT 1');
+    } catch (_) {
+      databaseStatus = 'disconnected';
+    }
+
+    const isHealthy = databaseStatus === 'connected';
+
+    return res.status(isHealthy ? 200 : 503).json({
+      status: isHealthy ? 'OK' : 'DEGRADED',
+      healthy: isHealthy,
+      database: databaseStatus,
+      message: isHealthy ? 'Alumly API is running healthy' : 'Alumly API database check failed',
       timestamp: new Date().toISOString(),
       uptime: uptimeSeconds,
       uptimeFormatted: `${Math.floor(uptimeSeconds / 60)}m ${Math.floor(uptimeSeconds % 60)}s`,
