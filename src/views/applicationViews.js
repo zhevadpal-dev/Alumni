@@ -468,178 +468,295 @@ class ApplicationViews {
             </table>
           </div>
 
-          <!-- Quick Candidate Application Submission Form -->
-          <div class="glass-form-card" style="margin-top: 36px;">
-            <div class="card-header" style="margin-bottom: 20px;">
-              <div>
-                <h3 class="card-title">📝 Submit New Application</h3>
-                <p style="color: #4a4a4c; font-size: 0.85rem; margin: 4px 0 0 0;">
-                  Submit an application for an active opportunity on the Alumly Job Board.
-                </p>
-              </div>
-            </div>
+          <!-- Admin-Only Create Application FAB + Scrollable Frosted-Glass Modal -->
+          ${(() => {
+            const currentUser = getCurrentUser();
+            const isAdmin = Boolean(
+              currentUser && String(currentUser.role || '').trim().toLowerCase() === 'admin'
+            );
+            if (!isAdmin) return '';
 
-            ${(() => {
-              const currentUser = getCurrentUser();
-              if (!currentUser) {
-                return `
-                  <div style="background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(255, 255, 255, 0.88); border-radius: 18px; padding: 24px; text-align: center;">
-                    <p style="margin: 0 0 14px 0; color: #4a4a4c; font-size: 0.94rem;">Sign in to your Alumly account to submit an application.</p>
-                    <a href="/login?next=/applications" class="btn btn-primary" style="padding: 10px 24px; border-radius: 9999px;">Sign In to Apply →</a>
+            const adminUserOptions = users
+              .map(
+                (u) =>
+                  `<option value="${u.id}" ${Number(u.id) === Number(currentUser.id) ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.role)})</option>`
+              )
+              .join('');
+
+            return `
+          <style>
+            .app-fab-btn {
+              position: fixed;
+              bottom: 32px;
+              right: 32px;
+              z-index: 900;
+              width: 60px;
+              height: 60px;
+              border-radius: 50%;
+              background: #16191c;
+              color: #ffffff;
+              border: 1px solid rgba(255, 255, 255, 0.16);
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              box-shadow: 0 12px 28px rgba(22, 25, 28, 0.22);
+              transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+            }
+            .app-fab-btn:hover {
+              transform: scale(1.07);
+              background: #23272c;
+              box-shadow: 0 16px 34px rgba(22, 25, 28, 0.28);
+            }
+            .app-fab-btn:active {
+              transform: scale(0.98);
+            }
+            @media (max-width: 640px) {
+              .app-fab-btn {
+                bottom: 20px;
+                right: 20px;
+              }
+            }
+            .app-modal-backdrop {
+              position: fixed;
+              inset: 0;
+              z-index: 1050;
+              background: rgba(22, 25, 28, 0.36);
+              backdrop-filter: blur(8px);
+              -webkit-backdrop-filter: blur(8px);
+              display: none;
+              align-items: center;
+              justify-content: center;
+              padding: 20px;
+            }
+            .app-modal-backdrop.is-open {
+              display: flex;
+            }
+            .app-modal-card {
+              width: 100%;
+              max-width: 720px;
+              max-height: 88vh;
+              overflow-y: auto;
+              background: rgba(255, 255, 255, 0.88);
+              backdrop-filter: blur(22px);
+              -webkit-backdrop-filter: blur(22px);
+              border: 1px solid rgba(255, 255, 255, 0.94);
+              border-radius: 24px;
+              padding: 28px 30px;
+              box-shadow: 0 24px 64px rgba(22, 25, 28, 0.18);
+            }
+            .app-modal-header {
+              display: flex;
+              align-items: flex-start;
+              justify-content: space-between;
+              gap: 16px;
+              margin-bottom: 20px;
+            }
+            .app-modal-close {
+              width: 36px;
+              height: 36px;
+              border-radius: 50%;
+              border: 1px solid rgba(22, 25, 28, 0.12);
+              background: rgba(255, 255, 255, 0.85);
+              color: #16191c;
+              font-size: 1.25rem;
+              line-height: 1;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              flex-shrink: 0;
+            }
+            .app-modal-close:hover {
+              background: #16191c;
+              color: #ffffff;
+            }
+          </style>
+
+          <button
+            type="button"
+            id="openCreateApplicationModal"
+            class="app-fab-btn"
+            aria-label="Create Application"
+            title="Create Application"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+
+          <div class="app-modal-backdrop" id="createApplicationModal" role="dialog" aria-modal="true" aria-labelledby="createApplicationModalTitle">
+            <div class="app-modal-card">
+              <div class="app-modal-header">
+                <div>
+                  <span class="badge" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9); margin-bottom: 8px;">● ADMIN ONLY</span>
+                  <h2 id="createApplicationModalTitle" class="card-title" style="margin: 0; font-family: var(--font-serif); font-size: 1.5rem; color: #16191c;">📝 Submit New Application</h2>
+                  <p style="color: #4a4a4c; font-size: 0.86rem; margin: 4px 0 0 0;">
+                    Register an application on behalf of a candidate for an active opportunity.
+                  </p>
+                </div>
+                <button type="button" class="app-modal-close" id="closeCreateApplicationModal" aria-label="Close modal">&times;</button>
+              </div>
+
+              <form action="/applications" method="POST" enctype="multipart/form-data" id="createApplicationForm">
+                <div class="form-grid form-grid-2col">
+                  <div class="form-group">
+                    <label for="new_userId">Candidate Applicant *</label>
+                    <select id="new_userId" name="userId" class="form-control" required>
+                      <option value="">-- Choose Candidate User --</option>
+                      ${adminUserOptions}
+                    </select>
                   </div>
-                `;
+                  <div class="form-group">
+                    <label for="new_jobId">Target Job Opportunity *</label>
+                    <select id="new_jobId" name="jobId" class="form-control" required>
+                      <option value="">-- Choose Job Opening --</option>
+                      ${jobOptions}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="new_status">Initial Review Status</label>
+                    <select id="new_status" name="status" class="form-control">
+                      <option value="Submitted" selected>Submitted</option>
+                      <option value="Under Review">Under Review</option>
+                      <option value="Shortlisted">Shortlisted</option>
+                      <option value="Interview Scheduled">Interview Scheduled</option>
+                      <option value="Accepted">Accepted</option>
+                    </select>
+                  </div>
+                  <div class="form-group full">
+                    <label for="new_resume_pdf">Resume / CV (PDF) *</label>
+                    <div style="position: relative;">
+                      <input
+                        type="file"
+                        id="new_resume_pdf"
+                        name="resume_pdf"
+                        accept="application/pdf,.pdf"
+                        required
+                        style="position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; bottom: 0; left: 16px;"
+                      >
+                      <div
+                        id="new-resume-upload-box"
+                        role="button"
+                        tabindex="0"
+                        aria-controls="new_resume_pdf"
+                        style="background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(22, 25, 28, 0.14); border-radius: 16px; padding: 8px 12px; display: flex; align-items: center; gap: 12px; cursor: pointer;"
+                      >
+                        <span style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 16px; border-radius: 9999px; background: #16191c; color: #ffffff; font-size: 0.84rem; font-weight: 600; white-space: nowrap;">Choose PDF File</span>
+                        <span id="new-resume-box-hint" style="color: #64686e; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Select a PDF document...</span>
+                      </div>
+                    </div>
+                    <p id="new-resume-file-status" style="margin: 8px 0 0 2px; font-size: 0.82rem; color: #64686e;">No file selected · PDF format only, max 5 MB</p>
+                  </div>
+                  <div class="form-group">
+                    <label for="new_linkedin_url">LinkedIn Profile (Optional)</label>
+                    <input type="url" id="new_linkedin_url" name="linkedin_url" class="form-control" style="border-radius: 16px;" placeholder="https://linkedin.com/in/username">
+                  </div>
+                  <div class="form-group">
+                    <label for="new_github_url">GitHub Profile (Optional)</label>
+                    <input type="url" id="new_github_url" name="github_url" class="form-control" style="border-radius: 16px;" placeholder="https://github.com/username">
+                  </div>
+                  <div class="form-group full">
+                    <label for="new_coverLetter">Cover Letter / Statement</label>
+                    <textarea id="new_coverLetter" name="coverLetter" class="form-control" placeholder="Candidate introductory statement or referral background..."></textarea>
+                  </div>
+                  <div class="form-group full">
+                    <label for="new_notes">Notes</label>
+                    <input type="text" id="new_notes" name="notes" class="form-control" placeholder="e.g. Available for interview next week">
+                  </div>
+                </div>
+
+                <div style="margin-top: 18px; display: flex; justify-content: flex-end; gap: 8px;">
+                  <button type="reset" class="btn btn-secondary" style="border-radius: 100px;">Reset</button>
+                  <button type="submit" class="btn btn-primary">✅ Submit Application</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <script>
+            (function () {
+              var openBtn = document.getElementById('openCreateApplicationModal');
+              var modal = document.getElementById('createApplicationModal');
+              var closeBtn = document.getElementById('closeCreateApplicationModal');
+              var form = document.getElementById('createApplicationForm');
+              var input = document.getElementById('new_resume_pdf');
+              var box = document.getElementById('new-resume-upload-box');
+              var boxHint = document.getElementById('new-resume-box-hint');
+              var statusEl = document.getElementById('new-resume-file-status');
+              if (!openBtn || !modal) return;
+
+              function openModal() {
+                modal.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+              }
+              function closeModal() {
+                modal.classList.remove('is-open');
+                document.body.style.overflow = '';
               }
 
-              const isAdmin = String(currentUser.role || '').trim().toLowerCase() === 'admin';
-              const displayName = currentUser.full_name || currentUser.name || 'Member';
-              const roleLabel = currentUser.role
-                ? String(currentUser.role).charAt(0).toUpperCase() + String(currentUser.role).slice(1)
-                : 'Member';
-              const adminUserOptions = users
-                .map(
-                  (u) =>
-                    `<option value="${u.id}" ${Number(u.id) === Number(currentUser.id) ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.role)})</option>`
-                )
-                .join('');
+              openBtn.addEventListener('click', openModal);
+              if (closeBtn) closeBtn.addEventListener('click', closeModal);
+              modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeModal();
+              });
+              document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+              });
 
-              return `
-                <form action="/applications" method="POST" enctype="multipart/form-data">
-                  <div class="form-grid form-grid-2col">
-                    ${
-                      isAdmin
-                        ? `
-                    <div class="form-group">
-                      <label for="new_userId">Candidate Applicant *</label>
-                      <select id="new_userId" name="userId" class="form-control" required>
-                        <option value="">-- Choose Candidate User --</option>
-                        ${adminUserOptions}
-                      </select>
-                    </div>`
-                        : `
-                    <div class="form-group" style="display: flex; align-items: center;">
-                      <div style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9999px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.92); color: #16191c; font-size: 0.9rem;">
-                        <span style="color: #64686e;">Applying as:</span>
-                        <strong>${escapeHtml(displayName)}</strong>
-                        <span style="color: #64686e;">(${escapeHtml(roleLabel)})</span>
-                      </div>
-                    </div>`
+              function formatBytes(bytes) {
+                if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+                if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+                return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+              }
+
+              function resetFileUi() {
+                if (statusEl) {
+                  statusEl.textContent = 'No file selected · PDF format only, max 5 MB';
+                  statusEl.style.color = '#64686e';
+                  statusEl.style.fontWeight = '400';
+                }
+                if (boxHint) {
+                  boxHint.textContent = 'Select a PDF document...';
+                  boxHint.style.color = '#64686e';
+                }
+              }
+
+              if (box && input) {
+                box.addEventListener('click', function () { input.click(); });
+                box.addEventListener('keydown', function (e) {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    input.click();
+                  }
+                });
+                input.addEventListener('change', function () {
+                  var file = input.files && input.files[0];
+                  if (file) {
+                    if (statusEl) {
+                      statusEl.textContent = 'Selected: ' + file.name + ' (' + formatBytes(file.size) + ')';
+                      statusEl.style.color = '#16191c';
+                      statusEl.style.fontWeight = '600';
                     }
-                    <div class="form-group">
-                      <label for="new_jobId">Target Job Opportunity *</label>
-                      <select id="new_jobId" name="jobId" class="form-control" required>
-                        <option value="">-- Choose Job Opening --</option>
-                        ${jobOptions}
-                      </select>
-                    </div>
-                    ${
-                      isAdmin
-                        ? `
-                    <div class="form-group">
-                      <label for="new_status">Initial Review Status</label>
-                      <select id="new_status" name="status" class="form-control">
-                        <option value="Submitted" selected>Submitted</option>
-                        <option value="Under Review">Under Review</option>
-                        <option value="Shortlisted">Shortlisted</option>
-                        <option value="Interview Scheduled">Interview Scheduled</option>
-                        <option value="Accepted">Accepted</option>
-                      </select>
-                    </div>`
-                        : ''
+                    if (boxHint) {
+                      boxHint.textContent = 'Ready to upload';
+                      boxHint.style.color = '#16191c';
                     }
-                    <div class="form-group full">
-                      <label for="new_resume_pdf">Resume / CV (PDF) *</label>
-                      <div style="position: relative;">
-                        <input
-                          type="file"
-                          id="new_resume_pdf"
-                          name="resume_pdf"
-                          accept="application/pdf,.pdf"
-                          required
-                          style="position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; bottom: 0; left: 16px;"
-                        >
-                        <div
-                          id="new-resume-upload-box"
-                          role="button"
-                          tabindex="0"
-                          aria-controls="new_resume_pdf"
-                          style="background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(22, 25, 28, 0.14); border-radius: 16px; padding: 8px 12px; display: flex; align-items: center; gap: 12px; cursor: pointer;"
-                        >
-                          <span style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 16px; border-radius: 9999px; background: #16191c; color: #ffffff; font-size: 0.84rem; font-weight: 600; white-space: nowrap;">Choose PDF File</span>
-                          <span id="new-resume-box-hint" style="color: #64686e; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Select a PDF document...</span>
-                        </div>
-                      </div>
-                      <p id="new-resume-file-status" style="margin: 8px 0 0 2px; font-size: 0.82rem; color: #64686e;">No file selected · PDF format only, max 5 MB</p>
-                    </div>
-                    <div class="form-group">
-                      <label for="new_linkedin_url">LinkedIn Profile (Optional)</label>
-                      <input type="url" id="new_linkedin_url" name="linkedin_url" class="form-control" style="border-radius: 16px;" placeholder="https://linkedin.com/in/username">
-                    </div>
-                    <div class="form-group">
-                      <label for="new_github_url">GitHub Profile (Optional)</label>
-                      <input type="url" id="new_github_url" name="github_url" class="form-control" style="border-radius: 16px;" placeholder="https://github.com/username">
-                    </div>
-                    <div class="form-group full">
-                      <label for="new_coverLetter">Cover Letter / Statement</label>
-                      <textarea id="new_coverLetter" name="coverLetter" class="form-control" placeholder="Candidate introductory statement or referral background..."></textarea>
-                    </div>
-                    <div class="form-group full">
-                      <label for="new_notes">Notes</label>
-                      <input type="text" id="new_notes" name="notes" class="form-control" placeholder="e.g. Available for interview next week">
-                    </div>
-                  </div>
+                  } else {
+                    resetFileUi();
+                  }
+                });
+              }
 
-                  <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px;">
-                    <button type="reset" class="btn btn-secondary" style="border-radius: 100px;">Reset</button>
-                    <button type="submit" class="btn btn-primary">✅ Submit Application</button>
-                  </div>
-                </form>
-                <script>
-                  (function () {
-                    var input = document.getElementById('new_resume_pdf');
-                    var box = document.getElementById('new-resume-upload-box');
-                    var boxHint = document.getElementById('new-resume-box-hint');
-                    var statusEl = document.getElementById('new-resume-file-status');
-                    if (!input || !box || !statusEl) return;
-
-                    function formatBytes(bytes) {
-                      if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
-                      if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
-                      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-                    }
-
-                    box.addEventListener('click', function () { input.click(); });
-                    box.addEventListener('keydown', function (e) {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        input.click();
-                      }
-                    });
-
-                    input.addEventListener('change', function () {
-                      var file = input.files && input.files[0];
-                      if (file) {
-                        statusEl.textContent = 'Selected: ' + file.name + ' (' + formatBytes(file.size) + ')';
-                        statusEl.style.color = '#16191c';
-                        statusEl.style.fontWeight = '600';
-                        if (boxHint) {
-                          boxHint.textContent = 'Ready to upload';
-                          boxHint.style.color = '#16191c';
-                        }
-                      } else {
-                        statusEl.textContent = 'No file selected · PDF format only, max 5 MB';
-                        statusEl.style.color = '#64686e';
-                        statusEl.style.fontWeight = '400';
-                        if (boxHint) {
-                          boxHint.textContent = 'Select a PDF document...';
-                          boxHint.style.color = '#64686e';
-                        }
-                      }
-                    });
-                  })();
-                </script>
-              `;
-            })()}
-          </div>
+              if (form) {
+                form.addEventListener('reset', function () {
+                  setTimeout(resetFileUi, 0);
+                });
+              }
+            })();
+          </script>`;
+          })()}
 
         </div>
       </body>
