@@ -590,7 +590,14 @@ class HtmlViews {
    */
   static renderUsersList(users = [], query = {}) {
     const flashBanner = this.renderFlashBanner(query);
-    const userCards = users.map(u => `
+    const currentUser = getCurrentUser();
+    const isAdmin = Boolean(
+      currentUser && String(currentUser.role || '').trim().toLowerCase() === 'admin'
+    );
+    const userCards = users.map(u => {
+      const isOwnRow = Boolean(currentUser && Number(currentUser.id) === Number(u.id));
+      const canEditRow = isAdmin || isOwnRow;
+      return `
       <div class="user-glass-card">
         <div style="display: flex; align-items: flex-start; gap: 16px; flex: 1; min-width: 250px;">
           ${u.avatarUrl ? `
@@ -615,18 +622,15 @@ class HtmlViews {
         </div>
         <div class="action-group" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <a href="/users/${u.id}" class="btn-glass-pill btn-view">🔍 View</a>
-          ${(() => {
-            const cu = getCurrentUser();
-            const canEditRow = cu && (Number(cu.id) === Number(u.id) || String(cu.role || '').toLowerCase() === 'admin');
-            return canEditRow ? `
-          <a href="/users/${u.id}/edit" class="btn-glass-pill btn-edit">✏️ Edit</a>
+          ${canEditRow ? `<a href="/users/${u.id}/edit" class="btn-glass-pill btn-edit">✏️ Edit</a>` : ''}
+          ${isAdmin ? `
           <form action="/users/${u.id}/delete" method="POST" style="margin: 0;" onsubmit="return confirm('Are you sure you want to delete user ${u.name}?');">
             <button type="submit" class="btn-glass-pill btn-delete">🗑️ Delete</button>
-          </form>` : '';
-          })()}
+          </form>` : ''}
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     return `
       <!DOCTYPE html>
@@ -641,19 +645,20 @@ class HtmlViews {
         <div class="container" style="max-width: 1100px; padding-top: 24px; padding-bottom: 64px;">
           <div style="margin-bottom: 28px;">
             <span class="badge" style="background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.8); color: #16191c; margin-bottom: 8px;">● ALUMNI DIRECTORY</span>
-            <h1 style="font-family: var(--font-serif); font-size: 2.25rem; font-weight: 600; color: #16191c; margin: 4px 0 6px 0; letter-spacing: -0.02em;">Alumni Directory & User Management</h1>
+            <h1 style="font-family: var(--font-serif); font-size: 2.25rem; font-weight: 600; color: #16191c; margin: 4px 0 6px 0; letter-spacing: -0.02em;">${isAdmin ? 'Alumni Directory & User Management' : 'Alumni Directory'}</h1>
             <p style="color: #4a4a4c; font-size: 0.95rem; margin: 0;">Verified Profiles &bull; ${users.length} Registered Alumni</p>
           </div>
 
           ${flashBanner}
 
-          <!-- CREATE SECTION: POST /users Form (Frosted Glass Container) -->
+          ${isAdmin ? `
+          <!-- CREATE SECTION: POST /users Form (Admin Only — Frosted Glass Container) -->
           <div class="glass-form-card" id="create-user-form">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
               <h2 style="margin: 0; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 600; color: #16191c;">
                 ➕ Create New User
               </h2>
-              <span class="badge" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9);">● ALUMNI-REGISTER</span>
+              <span class="badge" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9);">● ADMIN ONLY</span>
             </div>
             <form action="/users" method="POST">
               <div class="form-grid-2col">
@@ -700,10 +705,10 @@ class HtmlViews {
                 <button type="submit" class="btn btn-primary">+ Create User Record</button>
               </div>
             </form>
-          </div>
+          </div>` : ''}
 
           <!-- READ SECTION: Current Users Directory (Frosted Glass Profile Cards) -->
-          <div style="margin-top: 36px;">
+          <div style="margin-top: ${isAdmin ? '36px' : '12px'};">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
               <h2 style="margin: 0; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 600; color: #16191c;">
                 📋 Registered Alumni & Members (${users.length})
