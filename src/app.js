@@ -33,9 +33,12 @@ app.use(attachCurrentUser);
 app.use(navMiddleware);
 
 // Lightweight parser for multipart/form-data text fields in Postman/dev environments
+// Skip routes handled by multer (PDF resume uploads on /jobs/:id/apply and /applications)
 app.use((req, res, next) => {
   const contentType = req.headers['content-type'] || '';
-  if (contentType.includes('multipart/form-data')) {
+  const isMulterRoute =
+    /^\/jobs\/\d+\/apply\/?$/.test(req.path) || /^\/applications\/?$/.test(req.path);
+  if (contentType.includes('multipart/form-data') && !isMulterRoute) {
     if (!req.body) req.body = {};
     let rawBody = '';
     req.on('data', chunk => { rawBody += chunk.toString(); });

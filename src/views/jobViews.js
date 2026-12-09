@@ -637,9 +637,13 @@ class JobViews {
                   <td>
                     <span class="badge ${this.getStatusBadgeClass(app.status)}">${escapeHtml(app.status)}</span>
                   </td>
-                  <td style="max-width: 240px; font-size: 0.85rem; color: #475569;">
+                  <td style="max-width: 260px; font-size: 0.85rem; color: #475569;">
                     ${escapeHtml(app.coverLetter ? (app.coverLetter.substring(0, 75) + '...') : 'No cover letter attached')}
-                    ${app.resumeUrl ? `<br><a href="${escapeHtml(app.resumeUrl)}" target="_blank" style="color: #2563eb; font-size: 0.78rem;">📄 View Resume</a>` : ''}
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">
+                      ${app.hasResumePdf ? `<a href="/applications/${app.id}/resume" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:9999px; background:rgba(22,25,28,0.08); color:#16191c; font-size:0.75rem; font-weight:600; text-decoration:none;">📄 Resume PDF</a>` : (app.resumeUrl ? `<a href="${escapeHtml(app.resumeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:9999px; background:rgba(22,25,28,0.08); color:#16191c; font-size:0.75rem; font-weight:600; text-decoration:none;">📄 Resume</a>` : '')}
+                      ${app.linkedinUrl ? `<a href="${escapeHtml(app.linkedinUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:9999px; background:rgba(10,102,194,0.1); color:#0a66c2; font-size:0.75rem; font-weight:600; text-decoration:none;">LinkedIn ↗</a>` : ''}
+                      ${app.githubUrl ? `<a href="${escapeHtml(app.githubUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:9999px; background:rgba(22,25,28,0.08); color:#16191c; font-size:0.75rem; font-weight:600; text-decoration:none;">GitHub ↗</a>` : ''}
+                    </div>
                   </td>
                   <td>
                     <a href="/applications/${app.id}" class="btn-action-pill">Review →</a>
@@ -795,21 +799,36 @@ class JobViews {
                 `;
 
               return `
-                <form action="/jobs/${job.id}/apply" method="POST">
+                <form action="/jobs/${job.id}/apply" method="POST" enctype="multipart/form-data">
                   <div class="form-grid" style="gap: 16px;">
                     ${applicantFieldHtml}
                     <div class="form-group full">
                       <label for="app_coverLetter">Cover Letter / Note to Hiring Team</label>
                       <textarea id="app_coverLetter" name="coverLetter" class="form-control" style="min-height: 110px; resize: vertical;" placeholder="Summarize your qualifications, motivation, and why you are a great match for this role..."></textarea>
                     </div>
-                    <div class="form-group">
-                      <label for="app_resumeUrl">Resume / Portfolio Link</label>
-                      <input type="url" id="app_resumeUrl" name="resumeUrl" class="form-control" placeholder="https://storage.example.com/resumes/my-cv.pdf">
-                      <div class="form-hint">Link to PDF resume, GitHub profile, or personal website.</div>
+                    <div class="form-group full">
+                      <label for="app_resume_pdf">Resume / CV (PDF)</label>
+                      <input
+                        type="file"
+                        id="app_resume_pdf"
+                        name="resume_pdf"
+                        accept="application/pdf,.pdf"
+                        class="form-control"
+                        style="padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.72); border: 1px dashed rgba(22, 25, 28, 0.22); cursor: pointer;"
+                      >
+                      <div class="form-hint">PDF format only, max 5 MB.</div>
                     </div>
                     <div class="form-group">
+                      <label for="app_linkedin_url">LinkedIn Profile (Optional)</label>
+                      <input type="url" id="app_linkedin_url" name="linkedin_url" class="form-control" style="border-radius: 16px;" placeholder="https://linkedin.com/in/username">
+                    </div>
+                    <div class="form-group">
+                      <label for="app_github_url">GitHub Profile (Optional)</label>
+                      <input type="url" id="app_github_url" name="github_url" class="form-control" style="border-radius: 16px;" placeholder="https://github.com/username">
+                    </div>
+                    <div class="form-group full">
                       <label for="app_notes">Candidate Notes</label>
-                      <input type="text" id="app_notes" name="notes" class="form-control" placeholder="e.g. Available for interview next week">
+                      <input type="text" id="app_notes" name="notes" class="form-control" style="border-radius: 16px;" placeholder="e.g. Available for interview next week">
                     </div>
                   </div>
 

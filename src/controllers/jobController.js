@@ -289,9 +289,11 @@ class JobController {
     const jobId = parseInt(req.params.id, 10);
     const isHtml = req.headers.accept && req.headers.accept.includes('text/html');
     const isUrlEncoded = req.headers['content-type']?.includes('application/x-www-form-urlencoded');
+    const isMultipart = req.headers['content-type']?.includes('multipart/form-data');
+    const isFormSubmit = isHtml || isUrlEncoded || isMultipart;
 
     if (isNaN(jobId)) {
-      if (isHtml || isUrlEncoded) {
+      if (isFormSubmit) {
         return res.redirect('/jobs?error=Invalid+job+posting+ID');
       }
       return res.status(400).json({ status: 'error', message: 'Invalid job posting ID.' });
@@ -300,14 +302,25 @@ class JobController {
     try {
       const currentUser = req.session && req.session.user;
       if (!currentUser || !currentUser.id) {
-        if (isHtml || isUrlEncoded) {
+        if (isFormSubmit) {
           return res.redirect(`/login?msg=Please+sign+in+to+apply.&next=${encodeURIComponent('/jobs/' + jobId)}`);
         }
         return res.status(401).json({ status: 'error', message: 'Authentication required.' });
       }
 
       const isAdmin = String(currentUser.role || '').trim().toLowerCase() === 'admin';
-      const { userId, user_id, applicant_id, coverLetter, resumeUrl, notes } = req.body || {};
+      const {
+        userId,
+        user_id,
+        applicant_id,
+        coverLetter,
+        resumeUrl,
+        linkedin_url,
+        linkedinUrl,
+        github_url,
+        githubUrl,
+        notes
+      } = req.body || {};
       const requestedUserId = userId || user_id || applicant_id;
       const parsedRequested = requestedUserId ? parseInt(requestedUserId, 10) : NaN;
 
@@ -315,16 +328,23 @@ class JobController {
       const applicantUserId =
         isAdmin && !isNaN(parsedRequested) ? parsedRequested : Number(currentUser.id);
 
+      const resumePdfName = req.file ? req.file.originalname : null;
+      const resumePdfData = req.file ? req.file.buffer.toString('base64') : null;
+
       const application = await ApplicationModel.create({
         userId: applicantUserId,
         jobId,
         status: 'Submitted',
         coverLetter,
         resumeUrl,
+        resumePdfName,
+        resumePdfData,
+        linkedinUrl: linkedin_url || linkedinUrl || null,
+        githubUrl: github_url || githubUrl || null,
         notes
       });
 
-      if (isHtml || isUrlEncoded) {
+      if (isFormSubmit) {
         return res.redirect(`/jobs/${jobId}?status=applied#apply-form`);
       }
 
@@ -334,7 +354,7 @@ class JobController {
         data: application
       });
     } catch (err) {
-      if (isHtml || isUrlEncoded) {
+      if (isFormSubmit) {
         const errorMsg = encodeURIComponent(err.message || 'Failed to submit application.');
         return res.redirect(`/jobs/${jobId}?error=${errorMsg}#apply-form`);
       }

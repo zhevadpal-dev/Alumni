@@ -103,11 +103,13 @@ class ApplicationController {
   static async create(req, res) {
     const isHtml = req.headers.accept && req.headers.accept.includes('text/html');
     const isUrlEncoded = req.headers['content-type']?.includes('application/x-www-form-urlencoded');
+    const isMultipart = req.headers['content-type']?.includes('multipart/form-data');
+    const isFormSubmit = isHtml || isUrlEncoded || isMultipart;
 
     try {
       const currentUser = req.session && req.session.user;
       if (!currentUser || !currentUser.id) {
-        if (isHtml || isUrlEncoded) {
+        if (isFormSubmit) {
           return res.redirect('/login?msg=Please+sign+in+to+apply.&next=/applications');
         }
         return res.status(401).json({ status: 'error', message: 'Authentication required.' });
@@ -122,13 +124,20 @@ class ApplicationController {
       const applicantUserId =
         isAdmin && !isNaN(parsedRequested) ? parsedRequested : Number(currentUser.id);
 
+      const resumePdfName = req.file ? req.file.originalname : null;
+      const resumePdfData = req.file ? req.file.buffer.toString('base64') : null;
+
       const created = await ApplicationModel.create({
         ...body,
         userId: applicantUserId,
-        status: isAdmin ? (body.status || 'Submitted') : 'Submitted'
+        status: isAdmin ? (body.status || 'Submitted') : 'Submitted',
+        resumePdfName,
+        resumePdfData,
+        linkedinUrl: body.linkedin_url || body.linkedinUrl || null,
+        githubUrl: body.github_url || body.githubUrl || null
       });
 
-      if (isHtml || isUrlEncoded) {
+      if (isFormSubmit) {
         return res.redirect(`/applications?status=created&id=${created.id}`);
       }
 
@@ -138,12 +147,38 @@ class ApplicationController {
         data: created
       });
     } catch (err) {
-      if (isHtml || isUrlEncoded) {
+      if (isFormSubmit) {
         const errorMsg = encodeURIComponent(err.message || 'Failed to submit application.');
         return res.redirect(`/applications?error=${errorMsg}`);
       }
       return res.status(err.statusCode || 400).json({ status: 'error', message: err.message });
     }
+  }
+
+  /**
+   * GET /applications/:id/resume
+   * Decode base64-stored PDF from PostgreSQL and serve inline with application/pdf.
+   */
+  static async serveResumePdf(req, res) {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      return res.status(404).json({ status: 'error', message: 'Resume PDF not found.' });
+    }
+
+    const record = await ApplicationModel.getResumePdfById(id);
+    if (!record || !record.resumePdfData) {
+      return res.status(404).json({ status: 'error', message: 'No PDF resume is attached to this application.' });
+    }
+
+    const safeFileName = String(record.resumePdfName || `resume-${id}.pdf`)
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .replace(/^_+|_+$/g, '') || `resume-${id}.pdf`;
+
+    const pdfBuffer = Buffer.from(record.resumePdfData, 'base64');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${safeFileName}"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    return res.status(200).send(pdfBuffer);
   }
 
   /**

@@ -574,6 +574,21 @@ const swaggerSpec = {
         }
       }
     },
+    '/applications/{id}/resume': {
+      get: {
+        tags: ['Web Applications (ApplicationController)'],
+        summary: 'Serve uploaded PDF resume inline for an application',
+        description: 'Protected by requireAuth. Decodes the base64-stored PDF from PostgreSQL and serves it with Content-Type: application/pdf and Content-Disposition: inline.',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+        responses: {
+          '200': {
+            description: 'PDF binary stream served inline',
+            content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } }
+          },
+          '404': { description: 'Application or PDF resume not found' }
+        }
+      }
+    },
     '/my-applications': {
       get: {
         tags: ['Personal Workspace (WorkspaceController)'],

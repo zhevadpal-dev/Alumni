@@ -1,0 +1,7 @@
+$kind: http-request
+description: Serves the uploaded PDF resume stored in PostgreSQL inline with Content-Type application/pdf (returns 404 if no PDF is attached).
+url: "{{baseUrl}}/applications/1/resume"
+method: GET
+headers:
+  Accept: application/pdf
+order: 3550

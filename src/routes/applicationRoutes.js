@@ -9,14 +9,23 @@ const router = express.Router();
 const ApplicationController = require('../controllers/applicationController');
 const asyncHandler = require('../middlewares/asyncHandler');
 const { requireAuth, requireRole } = require('../middlewares/authMiddleware');
+const { uploadResumePdf } = require('../middlewares/uploadMiddleware');
 
 const REVIEWER_ROLES = ['alumni', 'faculty', 'teacher', 'admin'];
 
 // 1. READ (Authenticated applications dashboard)
 router.get('/applications', requireAuth, asyncHandler(ApplicationController.list));
 
-// 2. CREATE (Authenticated application submission)
-router.post('/applications', requireAuth, asyncHandler(ApplicationController.create));
+// 2. CREATE (Authenticated application submission with optional PDF resume)
+router.post(
+  '/applications',
+  requireAuth,
+  uploadResumePdf(() => '/applications'),
+  asyncHandler(ApplicationController.create)
+);
+
+// 2b. SERVE UPLOADED PDF RESUME (Authenticated)
+router.get('/applications/:id/resume', requireAuth, asyncHandler(ApplicationController.serveResumePdf));
 
 // 3. READ (Authenticated single application dossier view)
 router.get('/applications/:id', requireAuth, asyncHandler(ApplicationController.detail));

@@ -2197,6 +2197,31 @@
         "description": "Persists customized DiceBear v9 character avatar preferences (style, seed, pastel background) for the profile owner or an Admin."
       },
       "response": []
+    },
+    {
+      "name": "Web Application Resume PDF (GET)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/pdf"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/applications/1/resume",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "applications",
+            "1",
+            "resume"
+          ]
+        },
+        "description": "Serves the uploaded PDF resume stored in PostgreSQL inline with Content-Type: application/pdf (returns 404 if no PDF is attached)."
+      },
+      "response": []
     }
   ]
 }

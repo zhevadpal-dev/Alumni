@@ -9,6 +9,7 @@ const router = express.Router();
 const JobController = require('../controllers/jobController');
 const asyncHandler = require('../middlewares/asyncHandler');
 const { requireAuth, requireRole } = require('../middlewares/authMiddleware');
+const { uploadResumePdf } = require('../middlewares/uploadMiddleware');
 
 const JOB_PUBLISHER_ROLES = ['alumni', 'faculty', 'teacher', 'admin'];
 
@@ -31,7 +32,12 @@ router.put('/jobs/:id', requireAuth, requireRole(...JOB_PUBLISHER_ROLES), asyncH
 router.post('/jobs/:id/delete', requireAuth, requireRole(...JOB_PUBLISHER_ROLES), asyncHandler(JobController.deleteAction));
 router.delete('/jobs/:id', requireAuth, requireRole(...JOB_PUBLISHER_ROLES), asyncHandler(JobController.deleteAction));
 
-// 6. APPLY (Any authenticated user can submit an application)
-router.post('/jobs/:id/apply', requireAuth, asyncHandler(JobController.apply));
+// 6. APPLY (Any authenticated user can submit an application with optional PDF resume)
+router.post(
+  '/jobs/:id/apply',
+  requireAuth,
+  uploadResumePdf((req) => `/jobs/${req.params.id}#apply-form`),
+  asyncHandler(JobController.apply)
+);
 
 module.exports = router;

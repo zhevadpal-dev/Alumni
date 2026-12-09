@@ -181,6 +181,10 @@ class ApplicationModel {
              a.status, 
              a.cover_letter AS "coverLetter", 
              a.resume_url AS "resumeUrl", 
+             a.resume_pdf_name AS "resumePdfName",
+             (a.resume_pdf_data IS NOT NULL) AS "hasResumePdf",
+             a.linkedin_url AS "linkedinUrl",
+             a.github_url AS "githubUrl",
              a.notes,
              a.applied_at AS "appliedAt", 
              a.created_at AS "createdAt", 
@@ -214,6 +218,10 @@ class ApplicationModel {
       status: row.status,
       coverLetter: row.coverLetter,
       resumeUrl: row.resumeUrl,
+      resumePdfName: row.resumePdfName || null,
+      hasResumePdf: Boolean(row.hasResumePdf),
+      linkedinUrl: row.linkedinUrl || null,
+      githubUrl: row.githubUrl || null,
       notes: row.notes,
       appliedAt: row.appliedAt,
       createdAt: row.createdAt,
@@ -251,6 +259,10 @@ class ApplicationModel {
              a.status, 
              a.cover_letter AS "coverLetter", 
              a.resume_url AS "resumeUrl", 
+             a.resume_pdf_name AS "resumePdfName",
+             (a.resume_pdf_data IS NOT NULL) AS "hasResumePdf",
+             a.linkedin_url AS "linkedinUrl",
+             a.github_url AS "githubUrl",
              a.notes,
              a.applied_at AS "appliedAt", 
              a.created_at AS "createdAt", 
@@ -322,6 +334,10 @@ class ApplicationModel {
       status: row.status,
       coverLetter: row.coverLetter,
       resumeUrl: row.resumeUrl,
+      resumePdfName: row.resumePdfName || null,
+      hasResumePdf: Boolean(row.hasResumePdf),
+      linkedinUrl: row.linkedinUrl || null,
+      githubUrl: row.githubUrl || null,
       notes: row.notes,
       appliedAt: row.appliedAt,
       createdAt: row.createdAt,
@@ -390,21 +406,32 @@ class ApplicationModel {
 
     const sql = `
       INSERT INTO applications (
-        user_id, job_id, status, cover_letter, resume_url, notes,
-        applied_at, created_at, updated_at
+        user_id, job_id, status, cover_letter, resume_url,
+        resume_pdf_name, resume_pdf_data, linkedin_url, github_url,
+        notes, applied_at, created_at, updated_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW(), NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW(), NOW())
       RETURNING id, 
                 user_id AS "userId", 
                 job_id AS "jobId", 
                 status, 
                 cover_letter AS "coverLetter", 
                 resume_url AS "resumeUrl", 
+                resume_pdf_name AS "resumePdfName",
+                (resume_pdf_data IS NOT NULL) AS "hasResumePdf",
+                linkedin_url AS "linkedinUrl",
+                github_url AS "githubUrl",
                 notes,
                 applied_at AS "appliedAt", 
                 created_at AS "createdAt", 
                 updated_at AS "updatedAt"
     `;
+
+    const cleanUrl = (val) => {
+      if (!val || typeof val !== 'string') return null;
+      const trimmed = val.trim();
+      return /^https?:\/\/.+/i.test(trimmed) ? trimmed : null;
+    };
 
     const values = [
       userId,
@@ -412,6 +439,10 @@ class ApplicationModel {
       cleanStatus,
       data.coverLetter && data.coverLetter.trim() ? data.coverLetter.trim() : null,
       data.resumeUrl && data.resumeUrl.trim() ? data.resumeUrl.trim() : null,
+      data.resumePdfName && String(data.resumePdfName).trim() ? String(data.resumePdfName).trim().slice(0, 255) : null,
+      data.resumePdfData && String(data.resumePdfData).trim() ? String(data.resumePdfData).trim() : null,
+      cleanUrl(data.linkedinUrl),
+      cleanUrl(data.githubUrl),
       data.notes && data.notes.trim() ? data.notes.trim() : null
     ];
 
@@ -431,6 +462,28 @@ class ApplicationModel {
       }
       throw dbErr;
     }
+  }
+
+  /**
+   * Fetch stored base64 PDF resume payload for an application by ID.
+   *
+   * @param {number|string} id - Application ID
+   * @returns {Promise<{id: number, resumePdfName: string|null, resumePdfData: string|null}|null>}
+   */
+  static async getResumePdfById(id) {
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) return null;
+
+    const sql = `
+      SELECT id,
+             resume_pdf_name AS "resumePdfName",
+             resume_pdf_data AS "resumePdfData"
+      FROM applications
+      WHERE id = $1
+      LIMIT 1
+    `;
+    const res = await query(sql, [numericId]);
+    return res.rows[0] || null;
   }
 
   // ==========================================

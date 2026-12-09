@@ -319,6 +319,11 @@ class ApplicationViews {
                 ${escapeHtml(app.applicant ? app.applicant.name : 'Candidate #' + app.userId)}
               </a><br>
               <small style="color: #4a4a4c;">${escapeHtml(app.applicant ? app.applicant.email : '')}</small>
+              <div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px;">
+                ${app.hasResumePdf ? `<a href="/applications/${app.id}/resume" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:9999px; background:rgba(22,25,28,0.08); color:#16191c; font-size:0.72rem; font-weight:600; text-decoration:none;">📄 Resume PDF</a>` : (app.resumeUrl ? `<a href="${escapeHtml(app.resumeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:9999px; background:rgba(22,25,28,0.08); color:#16191c; font-size:0.72rem; font-weight:600; text-decoration:none;">📄 Resume</a>` : '')}
+                ${app.linkedinUrl ? `<a href="${escapeHtml(app.linkedinUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:9999px; background:rgba(10,102,194,0.1); color:#0a66c2; font-size:0.72rem; font-weight:600; text-decoration:none;">LinkedIn ↗</a>` : ''}
+                ${app.githubUrl ? `<a href="${escapeHtml(app.githubUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:3px; padding:2px 9px; border-radius:9999px; background:rgba(22,25,28,0.08); color:#16191c; font-size:0.72rem; font-weight:600; text-decoration:none;">GitHub ↗</a>` : ''}
+              </div>
             </td>
             <td>
               <a href="/jobs/${app.jobId}" class="candidate-link">
@@ -489,7 +494,7 @@ class ApplicationViews {
                 .join('');
 
               return `
-                <form action="/applications" method="POST">
+                <form action="/applications" method="POST" enctype="multipart/form-data">
                   <div class="form-grid form-grid-2col">
                     ${
                       isAdmin
@@ -532,9 +537,18 @@ class ApplicationViews {
                     </div>`
                         : ''
                     }
+                    <div class="form-group full">
+                      <label for="new_resume_pdf">Resume / CV (PDF)</label>
+                      <input type="file" id="new_resume_pdf" name="resume_pdf" accept="application/pdf,.pdf" class="form-control" style="padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.72); border: 1px dashed rgba(22, 25, 28, 0.22); cursor: pointer;">
+                      <div class="form-hint">PDF format only, max 5 MB.</div>
+                    </div>
                     <div class="form-group">
-                      <label for="new_resumeUrl">Resume / CV Link</label>
-                      <input type="url" id="new_resumeUrl" name="resumeUrl" class="form-control" placeholder="https://storage.example.com/resumes/candidate.pdf">
+                      <label for="new_linkedin_url">LinkedIn Profile (Optional)</label>
+                      <input type="url" id="new_linkedin_url" name="linkedin_url" class="form-control" style="border-radius: 16px;" placeholder="https://linkedin.com/in/username">
+                    </div>
+                    <div class="form-group">
+                      <label for="new_github_url">GitHub Profile (Optional)</label>
+                      <input type="url" id="new_github_url" name="github_url" class="form-control" style="border-radius: 16px;" placeholder="https://github.com/username">
                     </div>
                     <div class="form-group full">
                       <label for="new_coverLetter">Cover Letter / Statement</label>
