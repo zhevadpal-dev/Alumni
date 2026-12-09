@@ -24,6 +24,16 @@ class HtmlViews {
     const jobCount = stats.jobs !== undefined ? stats.jobs : 26;
     const appCount = stats.applications !== undefined ? stats.applications : 14;
     const annCount = stats.announcements !== undefined ? stats.announcements : 8;
+    const currentUser = getCurrentUser();
+    const heroActionsHtml = currentUser
+      ? `
+        <a href="/jobs" class="btn btn-primary">Explore Job Board</a>
+        <a href="/profile" class="btn btn-secondary">My Profile →</a>
+      `
+      : `
+        <a href="/register" class="btn btn-primary">Get Started ➔</a>
+        <a href="#jobs" class="btn btn-secondary">Explore Job Board</a>
+      `;
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -59,8 +69,7 @@ class HtmlViews {
       </p>
 
       <div class="hero-actions">
-        <a href="/register" class="btn btn-primary">Get Started ➔</a>
-        <a href="#jobs" class="btn btn-secondary">Explore Job Board</a>
+        ${heroActionsHtml}
       </div>
     </div>
   </section>
