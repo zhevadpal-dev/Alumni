@@ -666,7 +666,7 @@ class HtmlViews {
               <h2 style="margin: 0; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 600; color: #16191c;">
                 📋 Registered Alumni & Members (${users.length})
               </h2>
-              <span style="font-family: var(--font-mono); font-size: 0.85rem; color: #4a4a4c;">${users.length} Active Records</span>
+              <span style="font-family: var(--font-primary); font-size: 0.875rem; font-weight: 500; color: #64686e;">${users.length} Active Records</span>
             </div>
             ${users.length > 0 ? userCards : '<div class="user-glass-card"><p style="color: #4a4a4c; margin: 0;">No alumni records found.</p></div>'}
           </div>

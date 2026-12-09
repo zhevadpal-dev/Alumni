@@ -413,7 +413,7 @@ class AnnouncementViews {
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
               <div style="display: flex; align-items: center; gap: 10px;">
                 <span class="badge ${badgeClass}">${escapeHtml(announcement.category || 'General')}</span>
-                <span style="color: #4a4a4c; font-size: 0.85rem; font-family: var(--font-mono);">Announcement #${announcement.id}</span>
+                <span style="font-family: var(--font-primary); font-size: 0.875rem; font-weight: 500; color: #64686e;">Announcement #${announcement.id}</span>
               </div>
               ${(() => {
                 const cu = getCurrentUser();

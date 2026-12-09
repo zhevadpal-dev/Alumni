@@ -509,7 +509,7 @@ class JobViews {
               <h2 style="margin: 0; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 600; color: #16191c;">
                 📋 Verified Job Listings (${totalJobs})
               </h2>
-              <span style="font-family: var(--font-mono); font-size: 0.85rem; color: #4a4a4c;">Showing filtered positions</span>
+              <span style="font-family: var(--font-primary); font-size: 0.875rem; font-weight: 500; color: #64686e;">Showing filtered positions</span>
             </div>
             ${jobCardsHtml}
           </div>
