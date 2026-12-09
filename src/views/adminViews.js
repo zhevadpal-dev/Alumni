@@ -447,6 +447,199 @@ class AdminViews {
       });
     })();
   </script>
+
+  <!-- Admin Quick Create New User FAB + Frosted-Glass Modal -->
+  <style>
+    .admin-user-fab-btn {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      z-index: 900;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #16191c;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(22, 25, 28, 0.22);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+    .admin-user-fab-btn:hover {
+      transform: scale(1.07);
+      background: #23272c;
+      box-shadow: 0 16px 34px rgba(22, 25, 28, 0.28);
+    }
+    .admin-user-fab-btn:active {
+      transform: scale(0.98);
+    }
+    @media (max-width: 640px) {
+      .admin-user-fab-btn {
+        bottom: 20px;
+        right: 20px;
+      }
+    }
+    .admin-user-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1050;
+      background: rgba(22, 25, 28, 0.36);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .admin-user-modal-backdrop.is-open {
+      display: flex;
+    }
+    .admin-user-modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: 24px;
+      padding: 28px 30px;
+      box-shadow: 0 24px 64px rgba(22, 25, 28, 0.18);
+    }
+    .admin-user-modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .admin-user-modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(22, 25, 28, 0.12);
+      background: rgba(255, 255, 255, 0.85);
+      color: #16191c;
+      font-size: 1.25rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .admin-user-modal-close:hover {
+      background: #16191c;
+      color: #ffffff;
+    }
+  </style>
+
+  <button
+    type="button"
+    id="openAdminCreateUserModal"
+    class="admin-user-fab-btn"
+    aria-label="Create New User"
+    title="Create New User"
+  >
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="12" y1="5" x2="12" y2="19"></line>
+      <line x1="5" y1="12" x2="19" y2="12"></line>
+    </svg>
+  </button>
+
+  <div class="admin-user-modal-backdrop" id="adminCreateUserModal" role="dialog" aria-modal="true" aria-labelledby="adminCreateUserModalTitle">
+    <div class="admin-user-modal-card">
+      <div class="admin-user-modal-header">
+        <div>
+          <span class="badge" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9); margin-bottom: 8px;">● ADMIN ONLY</span>
+          <h2 id="adminCreateUserModalTitle" style="margin: 0; font-family: var(--font-serif); font-size: 1.5rem; font-weight: 600; color: #16191c;">Create New User</h2>
+          <p style="color: #4a4a4c; font-size: 0.86rem; margin: 4px 0 0 0;">Register a new member directly into the Alumly directory.</p>
+        </div>
+        <button type="button" class="admin-user-modal-close" id="closeAdminCreateUserModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form action="/users" method="POST">
+        <div class="form-grid-2col">
+          <div class="form-group">
+            <label for="admin_u_name">Full Name *</label>
+            <input type="text" id="admin_u_name" name="name" class="form-control" placeholder="e.g. Canan Dağdeviren" required />
+          </div>
+          <div class="form-group">
+            <label for="admin_u_email">Email Address *</label>
+            <input type="email" id="admin_u_email" name="email" class="form-control" placeholder="e.g. canan@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="admin_u_role">Role</label>
+            <select id="admin_u_role" name="role" class="form-control">
+              <option value="alumni" selected>Alumni</option>
+              <option value="student">Student</option>
+              <option value="faculty">Faculty</option>
+              <option value="teacher">Teacher</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="admin_u_department">Department</label>
+            <input type="text" id="admin_u_department" name="department" class="form-control" placeholder="e.g. Physics & Materials Science" />
+          </div>
+          <div class="form-group">
+            <label for="admin_u_graduationYear">Graduation Year</label>
+            <input type="number" id="admin_u_graduationYear" name="graduationYear" class="form-control" placeholder="e.g. 2024" min="1900" max="2100" />
+          </div>
+          <div class="form-group">
+            <label for="admin_u_phone">Phone Number</label>
+            <input type="tel" id="admin_u_phone" name="phone" class="form-control" placeholder="e.g. +90 555 123 4567" />
+          </div>
+          <div class="form-group">
+            <label for="admin_u_company">Company / Institution</label>
+            <input type="text" id="admin_u_company" name="company" class="form-control" placeholder="e.g. MIT Media Lab" />
+          </div>
+          <div class="form-group">
+            <label for="admin_u_jobTitle">Job Title</label>
+            <input type="text" id="admin_u_jobTitle" name="jobTitle" class="form-control" placeholder="e.g. Associate Professor" />
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+          <button type="button" class="btn btn-secondary" id="cancelAdminCreateUserModal" style="border-radius: 100px;">Cancel</button>
+          <button type="submit" class="btn btn-primary">+ Create User Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var openBtn = document.getElementById('openAdminCreateUserModal');
+      var modal = document.getElementById('adminCreateUserModal');
+      var closeBtn = document.getElementById('closeAdminCreateUserModal');
+      var cancelBtn = document.getElementById('cancelAdminCreateUserModal');
+      var nameInput = document.getElementById('admin_u_name');
+      if (!openBtn || !modal) return;
+
+      function openModal() {
+        modal.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+        if (nameInput) setTimeout(function () { nameInput.focus(); }, 40);
+      }
+      function closeModal() {
+        modal.classList.remove('is-open');
+        document.body.style.overflow = '';
+      }
+
+      openBtn.addEventListener('click', openModal);
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+      });
+    })();
+  </script>
 </body>
 </html>`;
   }

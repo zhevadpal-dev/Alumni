@@ -660,14 +660,130 @@ class HtmlViews {
 
           ${flashBanner}
 
-          ${isAdmin ? `
-          <!-- CREATE SECTION: POST /users Form (Admin Only — Frosted Glass Container) -->
-          <div class="glass-form-card" id="create-user-form">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+          <!-- READ SECTION: Current Users Directory (Frosted Glass Profile Cards) -->
+          <div style="margin-top: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
               <h2 style="margin: 0; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 600; color: #16191c;">
-                ➕ Create New User
+                📋 Registered Alumni & Members (${users.length})
               </h2>
-              <span class="badge" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9);">● ADMIN ONLY</span>
+              <span style="font-family: var(--font-mono); font-size: 0.85rem; color: #4a4a4c;">${users.length} Active Records</span>
+            </div>
+            ${users.length > 0 ? userCards : '<div class="user-glass-card"><p style="color: #4a4a4c; margin: 0;">No alumni records found.</p></div>'}
+          </div>
+        </div>
+
+        ${isAdmin ? `
+        <style>
+          .user-fab-btn {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            z-index: 900;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #16191c;
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 12px 28px rgba(22, 25, 28, 0.22);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+          }
+          .user-fab-btn:hover {
+            transform: scale(1.07);
+            background: #23272c;
+            box-shadow: 0 16px 34px rgba(22, 25, 28, 0.28);
+          }
+          .user-fab-btn:active {
+            transform: scale(0.98);
+          }
+          @media (max-width: 640px) {
+            .user-fab-btn {
+              bottom: 20px;
+              right: 20px;
+            }
+          }
+          .user-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1050;
+            background: rgba(22, 25, 28, 0.36);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+          }
+          .user-modal-backdrop.is-open {
+            display: flex;
+          }
+          .user-modal-card {
+            width: 100%;
+            max-width: 680px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255, 255, 255, 0.94);
+            border-radius: 24px;
+            padding: 28px 30px;
+            box-shadow: 0 24px 64px rgba(22, 25, 28, 0.18);
+          }
+          .user-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+          }
+          .user-modal-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(22, 25, 28, 0.12);
+            background: rgba(255, 255, 255, 0.85);
+            color: #16191c;
+            font-size: 1.25rem;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+          }
+          .user-modal-close:hover {
+            background: #16191c;
+            color: #ffffff;
+          }
+        </style>
+
+        <button
+          type="button"
+          id="openCreateUserModal"
+          class="user-fab-btn"
+          aria-label="Create New User"
+          title="Create New User"
+        >
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+
+        <div class="user-modal-backdrop" id="createUserModal" role="dialog" aria-modal="true" aria-labelledby="createUserModalTitle">
+          <div class="user-modal-card">
+            <div class="user-modal-header">
+              <div>
+                <span class="badge" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9); margin-bottom: 8px;">● ADMIN ONLY</span>
+                <h2 id="createUserModalTitle" style="margin: 0; font-family: var(--font-serif); font-size: 1.5rem; font-weight: 600; color: #16191c;">Create New User</h2>
+                <p style="color: #4a4a4c; font-size: 0.86rem; margin: 4px 0 0 0;">Register a new member directly into the Alumly directory.</p>
+              </div>
+              <button type="button" class="user-modal-close" id="closeCreateUserModal" aria-label="Close modal">&times;</button>
             </div>
             <form action="/users" method="POST">
               <div class="form-grid-2col">
@@ -710,23 +826,44 @@ class HtmlViews {
                   <input type="text" id="jobTitle" name="jobTitle" class="form-control" placeholder="e.g. Associate Professor" />
                 </div>
               </div>
-              <div style="display: flex; justify-content: flex-end;">
+              <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+                <button type="button" class="btn btn-secondary" id="cancelCreateUserModal" style="border-radius: 100px;">Cancel</button>
                 <button type="submit" class="btn btn-primary">+ Create User Record</button>
               </div>
             </form>
-          </div>` : ''}
-
-          <!-- READ SECTION: Current Users Directory (Frosted Glass Profile Cards) -->
-          <div style="margin-top: ${isAdmin ? '36px' : '12px'};">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-              <h2 style="margin: 0; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 600; color: #16191c;">
-                📋 Registered Alumni & Members (${users.length})
-              </h2>
-              <span style="font-family: var(--font-mono); font-size: 0.85rem; color: #4a4a4c;">${users.length} Active Records</span>
-            </div>
-            ${users.length > 0 ? userCards : '<div class="user-glass-card"><p style="color: #4a4a4c; margin: 0;">No alumni records found. Use the form above to register the first member.</p></div>'}
           </div>
         </div>
+
+        <script>
+          (function () {
+            var openBtn = document.getElementById('openCreateUserModal');
+            var modal = document.getElementById('createUserModal');
+            var closeBtn = document.getElementById('closeCreateUserModal');
+            var cancelBtn = document.getElementById('cancelCreateUserModal');
+            var nameInput = document.getElementById('name');
+            if (!openBtn || !modal) return;
+
+            function openModal() {
+              modal.classList.add('is-open');
+              document.body.style.overflow = 'hidden';
+              if (nameInput) setTimeout(function () { nameInput.focus(); }, 40);
+            }
+            function closeModal() {
+              modal.classList.remove('is-open');
+              document.body.style.overflow = '';
+            }
+
+            openBtn.addEventListener('click', openModal);
+            if (closeBtn) closeBtn.addEventListener('click', closeModal);
+            if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', function (e) {
+              if (e.target === modal) closeModal();
+            });
+            document.addEventListener('keydown', function (e) {
+              if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+            });
+          })();
+        </script>` : ''}
       </body>
       </html>
     `;
