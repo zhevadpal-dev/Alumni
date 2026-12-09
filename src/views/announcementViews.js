@@ -177,12 +177,11 @@ class AnnouncementViews {
             if (!cu) return '';
             return `
           <style>
-            .ann-fab-wrap {
-              display: flex;
-              justify-content: center;
-              padding: 40px 0 24px 0;
-            }
             .ann-fab-btn {
+              position: fixed;
+              bottom: 32px;
+              right: 32px;
+              z-index: 900;
               width: 60px;
               height: 60px;
               border-radius: 50%;
@@ -203,6 +202,12 @@ class AnnouncementViews {
             }
             .ann-fab-btn:active {
               transform: scale(0.98);
+            }
+            @media (max-width: 640px) {
+              .ann-fab-btn {
+                bottom: 20px;
+                right: 20px;
+              }
             }
             .ann-modal-backdrop {
               position: fixed;
@@ -260,20 +265,18 @@ class AnnouncementViews {
             }
           </style>
 
-          <div class="ann-fab-wrap">
-            <button
-              type="button"
-              id="openNewAnnouncementModal"
-              class="ann-fab-btn"
-              aria-label="New Announcement"
-              title="New Announcement"
-            >
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-            </button>
-          </div>
+          <button
+            type="button"
+            id="openNewAnnouncementModal"
+            class="ann-fab-btn"
+            aria-label="New Announcement"
+            title="New Announcement"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
 
           <div class="ann-modal-backdrop" id="newAnnouncementModal" role="dialog" aria-modal="true" aria-labelledby="newAnnouncementModalTitle">
             <div class="ann-modal-card">
