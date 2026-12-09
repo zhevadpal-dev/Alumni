@@ -29,10 +29,7 @@ class AnnouncementViews {
    * Universal header navigation bar
    */
   static renderNavbar(activeTab = 'announcements', hideActionBtn = false) {
-    const cu = getCurrentUser();
-    return renderSharedHeader({
-      extraRightHtml: !hideActionBtn && cu ? '<a href="#new-announcement" class="btn btn-primary btn-sm">+ New Announcement</a>' : ''
-    });
+    return renderSharedHeader();
   }
 
   /**
@@ -174,60 +171,188 @@ class AnnouncementViews {
             </table>
           </div>
 
-          <!-- CREATE FORM: POST /announcements (Open to all logged-in users; guests prompted to sign in) -->
-          <div class="glass-form-card" id="new-announcement" style="margin-top: 36px;">
-            <div class="card-header" style="margin-bottom: 20px;">
-              <h2 class="card-title" style="display: flex; align-items: center; gap: 8px;">
-                <span>📢 Publish New Announcement</span>
-              </h2>
-              <p style="color: #4a4a4c; font-size: 0.85rem; margin: 4px 0 0 0;">
-                Broadcast updates, conferences, or community bulletins to all Alumly members.
-              </p>
-            </div>
-            ${(() => {
-              const cu = getCurrentUser();
-              if (!cu) {
-                return `
-                  <div style="background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(255, 255, 255, 0.88); border-radius: 18px; padding: 24px; text-align: center;">
-                    <p style="margin: 0 0 14px 0; color: #4a4a4c; font-size: 0.94rem;">Sign in to your Alumly account to publish a new announcement.</p>
-                    <a href="/login?next=${encodeURIComponent('/announcements#new-announcement')}" class="btn btn-primary" style="padding: 10px 24px; border-radius: 9999px;">Sign In to Publish →</a>
-                  </div>
-                `;
-              }
-              return `
-            <form action="/announcements" method="POST">
-              <div class="form-grid form-grid-2col">
-                <div class="form-group" style="grid-column: 1 / -1;">
-                  <label for="title">Title *</label>
-                  <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Annual Alumni Reunion Gala 2026" required />
-                </div>
-                <div class="form-group">
-                  <label for="category">Category</label>
-                  <select id="category" name="category" class="form-control">
-                    <option value="General" selected>General</option>
-                    <option value="Event">Event</option>
-                    <option value="Career">Career</option>
-                    <option value="Academic">Academic</option>
-                    <option value="News">News</option>
-                    <option value="Urgent">Urgent</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="author">Author / Office</label>
-                  <input type="text" id="author" name="author" class="form-control" value="${escapeHtml(cu.full_name || cu.name || '')}" placeholder="e.g. Alumni Relations Office" />
-                </div>
-                <div class="form-group full" style="grid-column: 1 / -1;">
-                  <label for="content">Announcement Content *</label>
-                  <textarea id="content" name="content" class="form-control" placeholder="Write full announcement details, schedules, links, or instructions..." required></textarea>
-                </div>
-              </div>
-              <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
-                <button type="reset" class="btn btn-secondary" style="border-radius: 100px;">Reset</button>
-                <button type="submit" class="btn btn-primary">📢 Publish Announcement</button>
-              </div>
-            </form>`;
-            })()}
+          <!-- CREATE TRIGGER & FROSTED-GLASS MODAL (Logged-in users only) -->
+          ${(() => {
+            const cu = getCurrentUser();
+            if (!cu) return '';
+            return `
+          <style>
+            .ann-fab-wrap {
+              display: flex;
+              justify-content: center;
+              padding: 40px 0 24px 0;
+            }
+            .ann-fab-btn {
+              width: 60px;
+              height: 60px;
+              border-radius: 50%;
+              background: #16191c;
+              color: #ffffff;
+              border: 1px solid rgba(255, 255, 255, 0.16);
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              box-shadow: 0 12px 28px rgba(22, 25, 28, 0.22);
+              transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+            }
+            .ann-fab-btn:hover {
+              transform: scale(1.07);
+              background: #23272c;
+              box-shadow: 0 16px 34px rgba(22, 25, 28, 0.28);
+            }
+            .ann-fab-btn:active {
+              transform: scale(0.98);
+            }
+            .ann-modal-backdrop {
+              position: fixed;
+              inset: 0;
+              z-index: 1200;
+              background: rgba(22, 25, 28, 0.36);
+              backdrop-filter: blur(8px);
+              -webkit-backdrop-filter: blur(8px);
+              display: none;
+              align-items: center;
+              justify-content: center;
+              padding: 20px;
+            }
+            .ann-modal-backdrop.is-open {
+              display: flex;
+            }
+            .ann-modal-card {
+              width: 100%;
+              max-width: 640px;
+              max-height: 90vh;
+              overflow-y: auto;
+              background: rgba(255, 255, 255, 0.86);
+              backdrop-filter: blur(22px);
+              -webkit-backdrop-filter: blur(22px);
+              border: 1px solid rgba(255, 255, 255, 0.94);
+              border-radius: 24px;
+              padding: 28px 30px;
+              box-shadow: 0 24px 64px rgba(22, 25, 28, 0.18);
+            }
+            .ann-modal-header {
+              display: flex;
+              align-items: flex-start;
+              justify-content: space-between;
+              gap: 16px;
+              margin-bottom: 20px;
+            }
+            .ann-modal-close {
+              width: 36px;
+              height: 36px;
+              border-radius: 50%;
+              border: 1px solid rgba(22, 25, 28, 0.12);
+              background: rgba(255, 255, 255, 0.85);
+              color: #16191c;
+              font-size: 1.25rem;
+              line-height: 1;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              flex-shrink: 0;
+            }
+            .ann-modal-close:hover {
+              background: #16191c;
+              color: #ffffff;
+            }
+          </style>
+
+          <div class="ann-fab-wrap">
+            <button
+              type="button"
+              id="openNewAnnouncementModal"
+              class="ann-fab-btn"
+              aria-label="New Announcement"
+              title="New Announcement"
+            >
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
           </div>
+
+          <div class="ann-modal-backdrop" id="newAnnouncementModal" role="dialog" aria-modal="true" aria-labelledby="newAnnouncementModalTitle">
+            <div class="ann-modal-card">
+              <div class="ann-modal-header">
+                <div>
+                  <h2 id="newAnnouncementModalTitle" class="card-title" style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <span>📢 Publish New Announcement</span>
+                  </h2>
+                  <p style="color: #4a4a4c; font-size: 0.86rem; margin: 4px 0 0 0;">
+                    Broadcast updates, conferences, or community bulletins to all Alumly members.
+                  </p>
+                </div>
+                <button type="button" class="ann-modal-close" id="closeNewAnnouncementModal" aria-label="Close modal">&times;</button>
+              </div>
+              <form action="/announcements" method="POST">
+                <div class="form-grid form-grid-2col">
+                  <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="title">Title *</label>
+                    <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Annual Alumni Reunion Gala 2026" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" class="form-control">
+                      <option value="General" selected>General</option>
+                      <option value="Event">Event</option>
+                      <option value="Career">Career</option>
+                      <option value="Academic">Academic</option>
+                      <option value="News">News</option>
+                      <option value="Urgent">Urgent</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="author">Author / Office</label>
+                    <input type="text" id="author" name="author" class="form-control" value="${escapeHtml(cu.full_name || cu.name || '')}" placeholder="e.g. Alumni Relations Office" />
+                  </div>
+                  <div class="form-group full" style="grid-column: 1 / -1;">
+                    <label for="content">Announcement Content *</label>
+                    <textarea id="content" name="content" class="form-control" placeholder="Write full announcement details, schedules, links, or instructions..." required></textarea>
+                  </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                  <button type="button" class="btn btn-secondary" id="cancelNewAnnouncementModal" style="border-radius: 100px;">Cancel</button>
+                  <button type="submit" class="btn btn-primary">📢 Publish Announcement</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <script>
+            (function () {
+              var openBtn = document.getElementById('openNewAnnouncementModal');
+              var modal = document.getElementById('newAnnouncementModal');
+              var closeBtn = document.getElementById('closeNewAnnouncementModal');
+              var cancelBtn = document.getElementById('cancelNewAnnouncementModal');
+              var titleInput = document.getElementById('title');
+              if (!openBtn || !modal) return;
+
+              function openModal() {
+                modal.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+                if (titleInput) setTimeout(function () { titleInput.focus(); }, 40);
+              }
+              function closeModal() {
+                modal.classList.remove('is-open');
+                document.body.style.overflow = '';
+              }
+
+              openBtn.addEventListener('click', openModal);
+              if (closeBtn) closeBtn.addEventListener('click', closeModal);
+              if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+              modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeModal();
+              });
+              document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+              });
+            })();
+          </script>`;
+          })()}
         </div>
       </body>
       </html>
