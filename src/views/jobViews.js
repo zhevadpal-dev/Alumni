@@ -333,12 +333,7 @@ class JobViews {
    * Universal header navigation bar
    */
   static renderNavbar(activeTab = 'jobs', hideActionBtn = false) {
-    const cu = getCurrentUser();
-    const role = cu ? String(cu.role || '').trim().toLowerCase() : '';
-    const canPublish = role === 'alumni' || role === 'admin';
-    return renderSharedHeader({
-      extraRightHtml: !hideActionBtn && canPublish ? '<a href="/jobs/new" class="btn btn-primary btn-sm">+ Post Job</a>' : ''
-    });
+    return renderSharedHeader();
   }
 
   /**
@@ -554,73 +549,209 @@ class JobViews {
                 </div>`;
 
             return `
-          <!-- Quick Post Opportunity Form (Alumni & Admin Only — Frosted Glass Container) -->
-          <div class="glass-form-card" id="quick-post-form">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
-              <div>
-                <h3 style="margin: 0; font-family: var(--font-serif); font-size: 1.45rem; font-weight: 600; color: #16191c;">
-                  💼 Quick Post: Share a Career Opportunity
-                </h3>
-                <p style="color: #4a4a4c; font-size: 0.88rem; margin: 4px 0 0 0;">
-                  Alumni and administrators can publish new career opportunities directly to the network.
-                </p>
+          <style>
+            .job-fab-btn {
+              position: fixed;
+              bottom: 32px;
+              right: 32px;
+              z-index: 900;
+              width: 60px;
+              height: 60px;
+              border-radius: 50%;
+              background: #16191c;
+              color: #ffffff;
+              border: 1px solid rgba(255, 255, 255, 0.16);
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              box-shadow: 0 12px 28px rgba(22, 25, 28, 0.22);
+              transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+            }
+            .job-fab-btn:hover {
+              transform: scale(1.07);
+              background: #23272c;
+              box-shadow: 0 16px 34px rgba(22, 25, 28, 0.28);
+            }
+            .job-fab-btn:active {
+              transform: scale(0.98);
+            }
+            @media (max-width: 640px) {
+              .job-fab-btn {
+                bottom: 20px;
+                right: 20px;
+              }
+            }
+            .job-modal-backdrop {
+              position: fixed;
+              inset: 0;
+              z-index: 1050;
+              background: rgba(22, 25, 28, 0.36);
+              backdrop-filter: blur(8px);
+              -webkit-backdrop-filter: blur(8px);
+              display: none;
+              align-items: center;
+              justify-content: center;
+              padding: 20px;
+            }
+            .job-modal-backdrop.is-open {
+              display: flex;
+            }
+            .job-modal-card {
+              width: 100%;
+              max-width: 720px;
+              max-height: 88vh;
+              overflow-y: auto;
+              background: rgba(255, 255, 255, 0.88);
+              backdrop-filter: blur(22px);
+              -webkit-backdrop-filter: blur(22px);
+              border: 1px solid rgba(255, 255, 255, 0.94);
+              border-radius: 24px;
+              padding: 28px 30px;
+              box-shadow: 0 24px 64px rgba(22, 25, 28, 0.18);
+            }
+            .job-modal-header {
+              display: flex;
+              align-items: flex-start;
+              justify-content: space-between;
+              gap: 16px;
+              margin-bottom: 20px;
+            }
+            .job-modal-close {
+              width: 36px;
+              height: 36px;
+              border-radius: 50%;
+              border: 1px solid rgba(22, 25, 28, 0.12);
+              background: rgba(255, 255, 255, 0.85);
+              color: #16191c;
+              font-size: 1.25rem;
+              line-height: 1;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              flex-shrink: 0;
+            }
+            .job-modal-close:hover {
+              background: #16191c;
+              color: #ffffff;
+            }
+          </style>
+
+          <button
+            type="button"
+            id="openPostJobModal"
+            class="job-fab-btn"
+            aria-label="Post Job"
+            title="Post Job"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+
+          <!-- Publish Job Opportunity Modal (Alumni & Admin Only) -->
+          <div class="job-modal-backdrop" id="postJobModal" role="dialog" aria-modal="true" aria-labelledby="postJobModalTitle">
+            <div class="job-modal-card">
+              <div class="job-modal-header">
+                <div>
+                  <span class="badge" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9); margin-bottom: 8px;">● DIRECT-POST</span>
+                  <h2 id="postJobModalTitle" style="margin: 0; font-family: var(--font-serif); font-size: 1.5rem; font-weight: 600; color: #16191c;">
+                    💼 Share a Career Opportunity
+                  </h2>
+                  <p style="color: #4a4a4c; font-size: 0.86rem; margin: 4px 0 0 0;">
+                    Alumni and administrators can publish new career opportunities directly to the network.
+                  </p>
+                </div>
+                <button type="button" class="job-modal-close" id="closePostJobModal" aria-label="Close modal">&times;</button>
               </div>
-              <span class="badge" style="background: rgba(255, 255, 255, 0.7); color: #16191c; border: 1px solid rgba(255, 255, 255, 0.9);">● DIRECT-POST</span>
+
+              <form action="/jobs" method="POST">
+                <div class="form-grid-2col">
+                  <div class="form-group">
+                    <label for="q_title">Job Title *</label>
+                    <input type="text" id="q_title" name="title" class="form-control" required placeholder="e.g. Senior Backend Engineer">
+                  </div>
+                  <div class="form-group">
+                    <label for="q_company">Company Name *</label>
+                    <input type="text" id="q_company" name="company" class="form-control" required placeholder="e.g. TechCorp Solutions">
+                  </div>
+                  <div class="form-group">
+                    <label for="q_location">Location</label>
+                    <input type="text" id="q_location" name="location" class="form-control" placeholder="e.g. Istanbul / Remote" value="Remote">
+                  </div>
+                  <div class="form-group">
+                    <label for="q_jobType">Job Type</label>
+                    <select id="q_jobType" name="jobType" class="form-control">
+                      <option value="Full-Time" selected>Full-Time</option>
+                      <option value="Part-Time">Part-Time</option>
+                      <option value="Contract">Contract</option>
+                      <option value="Internship">Internship</option>
+                      <option value="Remote">Remote</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="q_salaryRange">Salary Range</label>
+                    <input type="text" id="q_salaryRange" name="salaryRange" class="form-control" placeholder="e.g. $85,000 - $115,000">
+                  </div>
+                  ${posterFieldHtml}
+                  <div class="form-group full" style="grid-column: 1 / -1;">
+                    <label for="q_description">Job Description *</label>
+                    <textarea id="q_description" name="description" class="form-control" rows="3" required placeholder="Describe role responsibilities, team overview, and impact..."></textarea>
+                  </div>
+                  <div class="form-group full" style="grid-column: 1 / -1;">
+                    <label for="q_requirements">Requirements & Qualifications</label>
+                    <textarea id="q_requirements" name="requirements" class="form-control" rows="2" placeholder="Core qualifications, technologies, years of experience..."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label for="q_applicationUrl">External Application Link</label>
+                    <input type="url" id="q_applicationUrl" name="applicationUrl" class="form-control" placeholder="https://careers.example.com/apply">
+                  </div>
+                  <div class="form-group">
+                    <label for="q_contactEmail">Contact Email</label>
+                    <input type="email" id="q_contactEmail" name="contactEmail" class="form-control" placeholder="recruiting@example.com">
+                  </div>
+                </div>
+
+                <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                  <button type="button" class="btn-glass-pill btn-view" id="cancelPostJobModal">Cancel</button>
+                  <button type="submit" class="btn btn-primary">🚀 Publish Job Opportunity</button>
+                </div>
+              </form>
             </div>
+          </div>
 
-            <form action="/jobs" method="POST">
-              <div class="form-grid-2col">
-                <div class="form-group">
-                  <label for="q_title">Job Title *</label>
-                  <input type="text" id="q_title" name="title" class="form-control" required placeholder="e.g. Senior Backend Engineer">
-                </div>
-                <div class="form-group">
-                  <label for="q_company">Company Name *</label>
-                  <input type="text" id="q_company" name="company" class="form-control" required placeholder="e.g. TechCorp Solutions">
-                </div>
-                <div class="form-group">
-                  <label for="q_location">Location</label>
-                  <input type="text" id="q_location" name="location" class="form-control" placeholder="e.g. Istanbul / Remote" value="Remote">
-                </div>
-                <div class="form-group">
-                  <label for="q_jobType">Job Type</label>
-                  <select id="q_jobType" name="jobType" class="form-control">
-                    <option value="Full-Time" selected>Full-Time</option>
-                    <option value="Part-Time">Part-Time</option>
-                    <option value="Contract">Contract</option>
-                    <option value="Internship">Internship</option>
-                    <option value="Remote">Remote</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="q_salaryRange">Salary Range</label>
-                  <input type="text" id="q_salaryRange" name="salaryRange" class="form-control" placeholder="e.g. $85,000 - $115,000">
-                </div>
-                ${posterFieldHtml}
-                <div class="form-group full" style="grid-column: 1 / -1;">
-                  <label for="q_description">Job Description *</label>
-                  <textarea id="q_description" name="description" class="form-control" rows="3" required placeholder="Describe role responsibilities, team overview, and impact..."></textarea>
-                </div>
-                <div class="form-group full" style="grid-column: 1 / -1;">
-                  <label for="q_requirements">Requirements & Qualifications</label>
-                  <textarea id="q_requirements" name="requirements" class="form-control" rows="2" placeholder="Core qualifications, technologies, years of experience..."></textarea>
-                </div>
-                <div class="form-group">
-                  <label for="q_applicationUrl">External Application Link</label>
-                  <input type="url" id="q_applicationUrl" name="applicationUrl" class="form-control" placeholder="https://careers.example.com/apply">
-                </div>
-                <div class="form-group">
-                  <label for="q_contactEmail">Contact Email</label>
-                  <input type="email" id="q_contactEmail" name="contactEmail" class="form-control" placeholder="recruiting@example.com">
-                </div>
-              </div>
+          <script>
+            (function () {
+              var openBtn = document.getElementById('openPostJobModal');
+              var modal = document.getElementById('postJobModal');
+              var closeBtn = document.getElementById('closePostJobModal');
+              var cancelBtn = document.getElementById('cancelPostJobModal');
+              var titleInput = document.getElementById('q_title');
+              if (!openBtn || !modal) return;
 
-              <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="reset" class="btn-glass-pill btn-view">Reset Form</button>
-                <button type="submit" class="btn btn-primary">🚀 Publish Job Opportunity</button>
-              </div>
-            </form>
-          </div>`;
+              function openModal() {
+                modal.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+                if (titleInput) setTimeout(function () { titleInput.focus(); }, 40);
+              }
+              function closeModal() {
+                modal.classList.remove('is-open');
+                document.body.style.overflow = '';
+              }
+
+              openBtn.addEventListener('click', openModal);
+              if (closeBtn) closeBtn.addEventListener('click', closeModal);
+              if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+              modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeModal();
+              });
+              document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+              });
+            })();
+          </script>`;
           })()}
 
         </div>
