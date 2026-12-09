@@ -12,7 +12,10 @@ const guardian5xx = require('./middlewares/guardian5xx');
 const routes = require('./routes');
 
 const app = express();
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 3000;
+
+// Trust first reverse proxy (Render.com HTTPS load balancer) so req.protocol & Secure cookies work accurately
+app.set('trust proxy', 1);
 
 // Global request logger middleware (intercepts every incoming request)
 app.use(requestLogger);
