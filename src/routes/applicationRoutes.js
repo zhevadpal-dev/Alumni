@@ -11,12 +11,12 @@ const asyncHandler = require('../middlewares/asyncHandler');
 const { requireAuth, requireRole } = require('../middlewares/authMiddleware');
 const { uploadResumePdf } = require('../middlewares/uploadMiddleware');
 
-const REVIEWER_ROLES = ['alumni', 'faculty', 'teacher', 'admin'];
+const adminOnly = [requireAuth, requireRole('admin')];
 
 // 1. READ (Authenticated applications dashboard)
 router.get('/applications', requireAuth, asyncHandler(ApplicationController.list));
 
-// 2. CREATE (Authenticated application submission with optional PDF resume)
+// 2. CREATE (Authenticated application submission with required PDF resume)
 router.post(
   '/applications',
   requireAuth,
@@ -30,12 +30,12 @@ router.get('/applications/:id/resume', requireAuth, asyncHandler(ApplicationCont
 // 3. READ (Authenticated single application dossier view)
 router.get('/applications/:id', requireAuth, asyncHandler(ApplicationController.detail));
 
-// 4. UPDATE (Advance application review status — reviewer roles only)
-router.post('/applications/:id/status', requireAuth, requireRole(...REVIEWER_ROLES), asyncHandler(ApplicationController.updateStatus));
-router.put('/applications/:id/status', requireAuth, requireRole(...REVIEWER_ROLES), asyncHandler(ApplicationController.updateStatus));
+// 4. UPDATE (Advance application review status & reviewer notes — Admin role ONLY)
+router.post('/applications/:id/status', ...adminOnly, asyncHandler(ApplicationController.updateStatus));
+router.put('/applications/:id/status', ...adminOnly, asyncHandler(ApplicationController.updateStatus));
 
-// 5. DELETE (Withdraw or remove application record — authenticated)
-router.post('/applications/:id/delete', requireAuth, asyncHandler(ApplicationController.deleteAction));
-router.delete('/applications/:id', requireAuth, asyncHandler(ApplicationController.deleteAction));
+// 5. DELETE (Remove application record — Admin role ONLY)
+router.post('/applications/:id/delete', ...adminOnly, asyncHandler(ApplicationController.deleteAction));
+router.delete('/applications/:id', ...adminOnly, asyncHandler(ApplicationController.deleteAction));
 
 module.exports = router;

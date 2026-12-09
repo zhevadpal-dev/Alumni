@@ -310,6 +310,11 @@ class ApplicationViews {
       </option>
     `).join('');
 
+    const listCurrentUser = getCurrentUser();
+    const listIsAdmin = Boolean(
+      listCurrentUser && String(listCurrentUser.role || '').trim().toLowerCase() === 'admin'
+    );
+
     const tableRowsHtml = applications.length > 0
       ? applications.map(app => `
           <tr>
@@ -336,19 +341,23 @@ class ApplicationViews {
             </td>
             <td style="color: #4a4a4c; font-size: 0.88rem;">${new Date(app.appliedAt).toLocaleDateString()}</td>
             <td>
-              <form action="/applications/${app.id}/status" method="POST" style="display: flex; gap: 6px; align-items: center;">
-                <select name="status" class="select-glass-sm" onchange="this.form.submit()">
-                  <option value="Submitted" ${app.status === 'Submitted' ? 'selected' : ''}>Submitted</option>
-                  <option value="Under Review" ${app.status === 'Under Review' ? 'selected' : ''}>Under Review</option>
-                  <option value="Shortlisted" ${app.status === 'Shortlisted' ? 'selected' : ''}>Shortlisted</option>
-                  <option value="Interview Scheduled" ${app.status === 'Interview Scheduled' ? 'selected' : ''}>Interview</option>
-                  <option value="Accepted" ${app.status === 'Accepted' ? 'selected' : ''}>Accepted</option>
-                  <option value="Rejected" ${app.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
-                  <option value="Withdrawn" ${app.status === 'Withdrawn' ? 'selected' : ''}>Withdrawn</option>
-                </select>
-                <a href="/applications/${app.id}" class="btn-icon-glass" title="View Dossier">👁️</a>
-                <button type="submit" formaction="/applications/${app.id}/delete" class="btn-icon-glass btn-delete" title="Withdraw / Delete" onclick="return confirm('Withdraw application #${app.id}?');">🗑️</button>
-              </form>
+              ${
+                listIsAdmin
+                  ? `<form action="/applications/${app.id}/status" method="POST" style="display: flex; gap: 6px; align-items: center;">
+                      <select name="status" class="select-glass-sm" onchange="this.form.submit()">
+                        <option value="Submitted" ${app.status === 'Submitted' ? 'selected' : ''}>Submitted</option>
+                        <option value="Under Review" ${app.status === 'Under Review' ? 'selected' : ''}>Under Review</option>
+                        <option value="Shortlisted" ${app.status === 'Shortlisted' ? 'selected' : ''}>Shortlisted</option>
+                        <option value="Interview Scheduled" ${app.status === 'Interview Scheduled' ? 'selected' : ''}>Interview</option>
+                        <option value="Accepted" ${app.status === 'Accepted' ? 'selected' : ''}>Accepted</option>
+                        <option value="Rejected" ${app.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+                        <option value="Withdrawn" ${app.status === 'Withdrawn' ? 'selected' : ''}>Withdrawn</option>
+                      </select>
+                      <a href="/applications/${app.id}" class="btn-icon-glass" title="View Dossier">👁️</a>
+                      <button type="submit" formaction="/applications/${app.id}/delete" class="btn-icon-glass btn-delete" title="Withdraw / Delete" onclick="return confirm('Withdraw application #${app.id}?');">🗑️</button>
+                    </form>`
+                  : `<a href="/applications/${app.id}" class="btn-glass-pill" style="padding: 6px 14px; font-size: 0.82rem;">View Dossier →</a>`
+              }
             </td>
           </tr>
         `).join('')
@@ -642,6 +651,31 @@ class ApplicationViews {
    * 2. GET /applications/:id (Single Application Dossier View)
    */
   static renderDetail(app, query = {}) {
+    const currentUser = getCurrentUser();
+    const isAdmin = Boolean(
+      currentUser && String(currentUser.role || '').trim().toLowerCase() === 'admin'
+    );
+
+    const hasPdf = Boolean(app.hasResumePdf || app.resumePdfName);
+    const resumeActionHtml = hasPdf
+      ? `
+        <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <a href="/applications/${app.id}/resume" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="display: inline-flex; border-radius: 9999px;">📄 View PDF Resume ↗</a>
+          ${app.resumePdfName ? `<span style="font-size: 0.8rem; color: #64686e;">${escapeHtml(app.resumePdfName)}</span>` : ''}
+        </div>`
+      : app.resumeUrl
+      ? `<a href="${escapeHtml(app.resumeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="margin-top: 10px; display: inline-flex; border-radius: 9999px;">Open Resume Document ↗</a>`
+      : '<div style="margin-top: 8px; color: #6d6c6b; font-size: 0.88rem;">No resume attached</div>';
+
+    const socialLinksHtml =
+      app.linkedinUrl || app.githubUrl
+        ? `
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;">
+            ${app.linkedinUrl ? `<a href="${escapeHtml(app.linkedinUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:9999px; background:rgba(10,102,194,0.1); color:#0a66c2; font-size:0.8rem; font-weight:600; text-decoration:none;">LinkedIn ↗</a>` : ''}
+            ${app.githubUrl ? `<a href="${escapeHtml(app.githubUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:9999px; background:rgba(22,25,28,0.08); color:#16191c; font-size:0.8rem; font-weight:600; text-decoration:none;">GitHub ↗</a>` : ''}
+          </div>`
+        : '';
+
     return `
       <!DOCTYPE html>
       <html lang="en">
@@ -653,7 +687,7 @@ class ApplicationViews {
 
         <div class="container">
           <div style="margin-bottom: 20px;">
-            <a href="/applications" class="btn-glass-pill">← Back to Applications Board</a>
+            <a href="${isAdmin ? '/applications' : '/my-applications'}" class="btn-glass-pill">← Back to ${isAdmin ? 'Applications Board' : 'My Applications'}</a>
           </div>
 
           ${this.renderFlashBanner(query)}
@@ -666,11 +700,15 @@ class ApplicationViews {
                 <span style="font-size: 0.85rem; color: #4a4a4c; margin-left: 8px;">Submitted: ${new Date(app.appliedAt).toLocaleString()}</span>
                 <h1 style="font-family: var(--font-serif); font-size: 1.8rem; margin: 12px 0 4px 0; color: #16191c;">Application #${app.id} Dossier</h1>
               </div>
-              <div>
-                <form action="/applications/${app.id}/delete" method="POST" onsubmit="return confirm('Withdraw / Delete application #${app.id}?');" style="display:inline;">
-                  <button type="submit" class="btn-glass-pill btn-delete">🗑️ Withdraw Application</button>
-                </form>
-              </div>
+              ${
+                isAdmin
+                  ? `<div>
+                      <form action="/applications/${app.id}/delete" method="POST" onsubmit="return confirm('Withdraw / Delete application #${app.id}?');" style="display:inline;">
+                        <button type="submit" class="btn-glass-pill btn-delete">🗑️ Delete Application</button>
+                      </form>
+                    </div>`
+                  : ''
+              }
             </div>
 
             <!-- Candidate & Target Job Side by Side -->
@@ -709,11 +747,9 @@ class ApplicationViews {
             <!-- Resume Link & Notes -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px;">
               <div style="background: rgba(255, 255, 255, 0.45); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 16px; padding: 18px;">
-                <span class="metric-label">📄 Attached Resume</span><br>
-                ${app.resumeUrl
-                  ? `<a href="${escapeHtml(app.resumeUrl)}" target="_blank" class="btn btn-primary btn-sm" style="margin-top: 10px; display: inline-flex;">Open Resume Document ↗</a>`
-                  : '<span style="color: #6d6c6b; font-size: 0.88rem;">No resume URL provided</span>'
-                }
+                <span class="metric-label">📄 Attached Resume &amp; Links</span>
+                ${resumeActionHtml}
+                ${socialLinksHtml}
               </div>
               <div style="background: rgba(255, 255, 255, 0.45); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 16px; padding: 18px;">
                 <span class="metric-label">📝 Reviewer Notes</span><br>
@@ -723,7 +759,9 @@ class ApplicationViews {
               </div>
             </div>
 
-            <!-- Update Review Status Action Panel -->
+            ${
+              isAdmin
+                ? `<!-- Update Review Status Action Panel (Admin Only) -->
             <div style="border-top: 1px solid rgba(255, 255, 255, 0.5); padding-top: 20px;">
               <h3 style="font-family: var(--font-serif); font-size: 1.15rem; color: #16191c; margin-bottom: 12px;">Advance Review Workflow</h3>
               <form action="/applications/${app.id}/status" method="POST" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
@@ -745,7 +783,16 @@ class ApplicationViews {
                 </div>
                 <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">💾 Update Status</button>
               </form>
-            </div>
+            </div>`
+                : `<!-- Read-Only Application Status Summary (Non-Admin) -->
+            <div style="border-top: 1px solid rgba(255, 255, 255, 0.5); padding-top: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+              <div style="display: inline-flex; align-items: center; gap: 10px;">
+                <span style="font-size: 0.9rem; font-weight: 600; color: #4a4a4c;">Current Status:</span>
+                <span class="badge ${this.getStatusBadgeClass(app.status)}">${escapeHtml(app.status)}</span>
+              </div>
+              <span style="font-size: 0.84rem; color: #64686e;">Application status and reviewer notes are updated by Alumly administrators.</span>
+            </div>`
+            }
 
           </div>
         </div>
