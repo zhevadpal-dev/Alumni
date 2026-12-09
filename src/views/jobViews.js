@@ -11,6 +11,7 @@
  */
 
 const { getGlobalStyles, getHeadTags, renderSharedHeader } = require('./styles');
+const { getCurrentUser } = require('../middlewares/session');
 
 class JobViews {
   /**
@@ -744,42 +745,82 @@ class JobViews {
               <div>
                 <h2 class="card-title">📝 Apply for this Position</h2>
                 <p style="color: #4a4a4c; font-size: 0.9rem; margin: 4px 0 0 0;">
-                  Submit candidate profile and resume to connect directly with the hiring team.
+                  Submit your profile and resume to connect directly with the hiring team.
                 </p>
               </div>
             </div>
 
-            <form action="/jobs/${job.id}/apply" method="POST">
-              <div class="form-grid" style="gap: 16px;">
-                <div class="form-group full">
-                  <label for="app_userId">Candidate Applicant *</label>
-                  <select id="app_userId" name="userId" class="form-control" required>
-                    <option value="">-- Choose Candidate User Profile --</option>
-                    ${userOptions}
-                  </select>
-                  <div class="form-hint">Select the user submitting this job application.</div>
-                </div>
-                <div class="form-group full">
-                  <label for="app_coverLetter">Cover Letter / Note to Hiring Team</label>
-                  <textarea id="app_coverLetter" name="coverLetter" class="form-control" style="min-height: 110px; resize: vertical;" placeholder="Summarize your qualifications, motivation, and why you are a great match for this role..."></textarea>
-                </div>
-                <div class="form-group">
-                  <label for="app_resumeUrl">Resume / Portfolio Link</label>
-                  <input type="url" id="app_resumeUrl" name="resumeUrl" class="form-control" placeholder="https://storage.example.com/resumes/my-cv.pdf">
-                  <div class="form-hint">Link to PDF resume, GitHub profile, or personal website.</div>
-                </div>
-                <div class="form-group">
-                  <label for="app_notes">Candidate Notes</label>
-                  <input type="text" id="app_notes" name="notes" class="form-control" placeholder="e.g. Available for interview next week">
-                </div>
-              </div>
+            ${(() => {
+              const currentUser = getCurrentUser();
+              if (!currentUser) {
+                return `
+                  <div style="background: rgba(255, 255, 255, 0.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.88); border-radius: 18px; padding: 28px 24px; text-align: center;">
+                    <p style="margin: 0 0 16px 0; color: #4a4a4c; font-size: 0.95rem;">Sign in to your Alumly account to apply for this opportunity.</p>
+                    <a href="/login?next=${encodeURIComponent('/jobs/' + job.id + '#apply-form')}" class="btn btn-primary" style="padding: 11px 26px; border-radius: 9999px; font-weight: 600;">Sign In to Apply →</a>
+                  </div>
+                `;
+              }
 
-              <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
-                <button type="submit" class="btn btn-primary" style="padding: 12px 28px; border-radius: 100px; font-weight: 600;">
-                  🚀 Submit Job Application
-                </button>
-              </div>
-            </form>
+              const isAdmin = String(currentUser.role || '').trim().toLowerCase() === 'admin';
+              const displayName = currentUser.full_name || currentUser.name || 'Member';
+              const roleLabel = currentUser.role
+                ? String(currentUser.role).charAt(0).toUpperCase() + String(currentUser.role).slice(1)
+                : 'Member';
+              const adminUserOptions = users
+                .map(
+                  (u) =>
+                    `<option value="${u.id}" ${Number(u.id) === Number(currentUser.id) ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.email)} — ${escapeHtml(u.role)})</option>`
+                )
+                .join('');
+
+              const applicantFieldHtml = isAdmin
+                ? `
+                  <div class="form-group full">
+                    <label for="app_userId">Candidate Applicant *</label>
+                    <select id="app_userId" name="userId" class="form-control" required>
+                      <option value="">-- Choose Candidate User Profile --</option>
+                      ${adminUserOptions}
+                    </select>
+                    <div class="form-hint">Admin mode: select the candidate submitting this application.</div>
+                  </div>
+                `
+                : `
+                  <div class="form-group full">
+                    <div style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9999px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.92); color: #16191c; font-size: 0.9rem;">
+                      <span style="color: #64686e;">Applying as:</span>
+                      <strong>${escapeHtml(displayName)}</strong>
+                      <span style="color: #64686e;">(${escapeHtml(roleLabel)})</span>
+                    </div>
+                  </div>
+                `;
+
+              return `
+                <form action="/jobs/${job.id}/apply" method="POST">
+                  <div class="form-grid" style="gap: 16px;">
+                    ${applicantFieldHtml}
+                    <div class="form-group full">
+                      <label for="app_coverLetter">Cover Letter / Note to Hiring Team</label>
+                      <textarea id="app_coverLetter" name="coverLetter" class="form-control" style="min-height: 110px; resize: vertical;" placeholder="Summarize your qualifications, motivation, and why you are a great match for this role..."></textarea>
+                    </div>
+                    <div class="form-group">
+                      <label for="app_resumeUrl">Resume / Portfolio Link</label>
+                      <input type="url" id="app_resumeUrl" name="resumeUrl" class="form-control" placeholder="https://storage.example.com/resumes/my-cv.pdf">
+                      <div class="form-hint">Link to PDF resume, GitHub profile, or personal website.</div>
+                    </div>
+                    <div class="form-group">
+                      <label for="app_notes">Candidate Notes</label>
+                      <input type="text" id="app_notes" name="notes" class="form-control" placeholder="e.g. Available for interview next week">
+                    </div>
+                  </div>
+
+                  <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+                    <button type="submit" class="btn btn-primary" style="padding: 12px 28px; border-radius: 100px; font-weight: 600;">
+                      🚀 Submit Job Application
+                    </button>
+                  </div>
+                </form>
+              `;
+            })()}
           </div>
 
           <!-- Received Applications List -->

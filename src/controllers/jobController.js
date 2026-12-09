@@ -298,16 +298,25 @@ class JobController {
     }
 
     try {
-      const { userId, coverLetter, resumeUrl, notes } = req.body || {};
-      if (!userId) {
+      const currentUser = req.session && req.session.user;
+      if (!currentUser || !currentUser.id) {
         if (isHtml || isUrlEncoded) {
-          return res.redirect(`/jobs/${jobId}?error=Please+select+a+candidate+profile+to+apply#apply-form`);
+          return res.redirect(`/login?msg=Please+sign+in+to+apply.&next=${encodeURIComponent('/jobs/' + jobId)}`);
         }
-        return res.status(400).json({ status: 'error', message: 'Candidate user ID is required.' });
+        return res.status(401).json({ status: 'error', message: 'Authentication required.' });
       }
 
+      const isAdmin = String(currentUser.role || '').trim().toLowerCase() === 'admin';
+      const { userId, user_id, applicant_id, coverLetter, resumeUrl, notes } = req.body || {};
+      const requestedUserId = userId || user_id || applicant_id;
+      const parsedRequested = requestedUserId ? parseInt(requestedUserId, 10) : NaN;
+
+      // Strictly enforce server-side ownership: non-admins ALWAYS apply as themselves
+      const applicantUserId =
+        isAdmin && !isNaN(parsedRequested) ? parsedRequested : Number(currentUser.id);
+
       const application = await ApplicationModel.create({
-        userId: parseInt(userId, 10),
+        userId: applicantUserId,
         jobId,
         status: 'Submitted',
         coverLetter,

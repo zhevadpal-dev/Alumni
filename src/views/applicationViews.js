@@ -11,6 +11,7 @@
  */
 
 const { getGlobalStyles, getHeadTags, renderSharedHeader } = require('./styles');
+const { getCurrentUser } = require('../middlewares/session');
 
 class ApplicationViews {
   /**
@@ -457,58 +458,101 @@ class ApplicationViews {
           <div class="glass-form-card" style="margin-top: 36px;">
             <div class="card-header" style="margin-bottom: 20px;">
               <div>
-                <h3 class="card-title">📝 Submit New Candidate Application</h3>
+                <h3 class="card-title">📝 Submit New Application</h3>
                 <p style="color: #4a4a4c; font-size: 0.85rem; margin: 4px 0 0 0;">
-                  Submit an application on behalf of an alumni candidate for an active opportunity.
+                  Submit an application for an active opportunity on the Alumly Job Board.
                 </p>
               </div>
             </div>
 
-            <form action="/applications" method="POST">
-              <div class="form-grid form-grid-2col">
-                <div class="form-group">
-                  <label for="new_userId">Candidate Applicant *</label>
-                  <select id="new_userId" name="userId" class="form-control" required>
-                    <option value="">-- Choose Candidate User --</option>
-                    ${userOptions}
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="new_jobId">Target Job Opportunity *</label>
-                  <select id="new_jobId" name="jobId" class="form-control" required>
-                    <option value="">-- Choose Job Opening --</option>
-                    ${jobOptions}
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="new_status">Initial Review Status</label>
-                  <select id="new_status" name="status" class="form-control">
-                    <option value="Submitted" selected>Submitted</option>
-                    <option value="Under Review">Under Review</option>
-                    <option value="Shortlisted">Shortlisted</option>
-                    <option value="Interview Scheduled">Interview Scheduled</option>
-                    <option value="Accepted">Accepted</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="new_resumeUrl">Resume / CV Link</label>
-                  <input type="url" id="new_resumeUrl" name="resumeUrl" class="form-control" placeholder="https://storage.example.com/resumes/candidate.pdf">
-                </div>
-                <div class="form-group full">
-                  <label for="new_coverLetter">Cover Letter / Statement</label>
-                  <textarea id="new_coverLetter" name="coverLetter" class="form-control" placeholder="Candidate introductory statement or referral background..."></textarea>
-                </div>
-                <div class="form-group full">
-                  <label for="new_notes">Recruiter Notes</label>
-                  <input type="text" id="new_notes" name="notes" class="form-control" placeholder="e.g. Recommended by faculty advisor">
-                </div>
-              </div>
+            ${(() => {
+              const currentUser = getCurrentUser();
+              if (!currentUser) {
+                return `
+                  <div style="background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(255, 255, 255, 0.88); border-radius: 18px; padding: 24px; text-align: center;">
+                    <p style="margin: 0 0 14px 0; color: #4a4a4c; font-size: 0.94rem;">Sign in to your Alumly account to submit an application.</p>
+                    <a href="/login?next=/applications" class="btn btn-primary" style="padding: 10px 24px; border-radius: 9999px;">Sign In to Apply →</a>
+                  </div>
+                `;
+              }
 
-              <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px;">
-                <button type="reset" class="btn btn-secondary" style="border-radius: 100px;">Reset</button>
-                <button type="submit" class="btn btn-primary">✅ Register Application</button>
-              </div>
-            </form>
+              const isAdmin = String(currentUser.role || '').trim().toLowerCase() === 'admin';
+              const displayName = currentUser.full_name || currentUser.name || 'Member';
+              const roleLabel = currentUser.role
+                ? String(currentUser.role).charAt(0).toUpperCase() + String(currentUser.role).slice(1)
+                : 'Member';
+              const adminUserOptions = users
+                .map(
+                  (u) =>
+                    `<option value="${u.id}" ${Number(u.id) === Number(currentUser.id) ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.role)})</option>`
+                )
+                .join('');
+
+              return `
+                <form action="/applications" method="POST">
+                  <div class="form-grid form-grid-2col">
+                    ${
+                      isAdmin
+                        ? `
+                    <div class="form-group">
+                      <label for="new_userId">Candidate Applicant *</label>
+                      <select id="new_userId" name="userId" class="form-control" required>
+                        <option value="">-- Choose Candidate User --</option>
+                        ${adminUserOptions}
+                      </select>
+                    </div>`
+                        : `
+                    <div class="form-group" style="display: flex; align-items: center;">
+                      <div style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 9999px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.92); color: #16191c; font-size: 0.9rem;">
+                        <span style="color: #64686e;">Applying as:</span>
+                        <strong>${escapeHtml(displayName)}</strong>
+                        <span style="color: #64686e;">(${escapeHtml(roleLabel)})</span>
+                      </div>
+                    </div>`
+                    }
+                    <div class="form-group">
+                      <label for="new_jobId">Target Job Opportunity *</label>
+                      <select id="new_jobId" name="jobId" class="form-control" required>
+                        <option value="">-- Choose Job Opening --</option>
+                        ${jobOptions}
+                      </select>
+                    </div>
+                    ${
+                      isAdmin
+                        ? `
+                    <div class="form-group">
+                      <label for="new_status">Initial Review Status</label>
+                      <select id="new_status" name="status" class="form-control">
+                        <option value="Submitted" selected>Submitted</option>
+                        <option value="Under Review">Under Review</option>
+                        <option value="Shortlisted">Shortlisted</option>
+                        <option value="Interview Scheduled">Interview Scheduled</option>
+                        <option value="Accepted">Accepted</option>
+                      </select>
+                    </div>`
+                        : ''
+                    }
+                    <div class="form-group">
+                      <label for="new_resumeUrl">Resume / CV Link</label>
+                      <input type="url" id="new_resumeUrl" name="resumeUrl" class="form-control" placeholder="https://storage.example.com/resumes/candidate.pdf">
+                    </div>
+                    <div class="form-group full">
+                      <label for="new_coverLetter">Cover Letter / Statement</label>
+                      <textarea id="new_coverLetter" name="coverLetter" class="form-control" placeholder="Candidate introductory statement or referral background..."></textarea>
+                    </div>
+                    <div class="form-group full">
+                      <label for="new_notes">Notes</label>
+                      <input type="text" id="new_notes" name="notes" class="form-control" placeholder="e.g. Available for interview next week">
+                    </div>
+                  </div>
+
+                  <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="reset" class="btn btn-secondary" style="border-radius: 100px;">Reset</button>
+                    <button type="submit" class="btn btn-primary">✅ Submit Application</button>
+                  </div>
+                </form>
+              `;
+            })()}
           </div>
 
         </div>

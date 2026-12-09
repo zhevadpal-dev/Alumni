@@ -105,7 +105,28 @@ class ApplicationController {
     const isUrlEncoded = req.headers['content-type']?.includes('application/x-www-form-urlencoded');
 
     try {
-      const created = await ApplicationModel.create(req.body);
+      const currentUser = req.session && req.session.user;
+      if (!currentUser || !currentUser.id) {
+        if (isHtml || isUrlEncoded) {
+          return res.redirect('/login?msg=Please+sign+in+to+apply.&next=/applications');
+        }
+        return res.status(401).json({ status: 'error', message: 'Authentication required.' });
+      }
+
+      const isAdmin = String(currentUser.role || '').trim().toLowerCase() === 'admin';
+      const body = { ...(req.body || {}) };
+      const requestedUserId = body.userId || body.user_id || body.applicant_id;
+      const parsedRequested = requestedUserId ? parseInt(requestedUserId, 10) : NaN;
+
+      // Strictly enforce server-side ownership: non-admins cannot spoof another user's ID or status
+      const applicantUserId =
+        isAdmin && !isNaN(parsedRequested) ? parsedRequested : Number(currentUser.id);
+
+      const created = await ApplicationModel.create({
+        ...body,
+        userId: applicantUserId,
+        status: isAdmin ? (body.status || 'Submitted') : 'Submitted'
+      });
 
       if (isHtml || isUrlEncoded) {
         return res.redirect(`/applications?status=created&id=${created.id}`);
